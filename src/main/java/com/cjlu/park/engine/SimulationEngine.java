@@ -37,7 +37,7 @@ public class SimulationEngine {
     private final QueuePolicy policy;
     private final RandomSource random;
     private final VisitorFactory visitorFactory = new VisitorFactory();
-    private final StatsCollector stats = new StatsCollector();
+    private final StatsCollector stats;
 
     private final List<Visitor> visitors = new ArrayList<>();
     private final List<SimulationObserver> observers = new ArrayList<>();
@@ -52,6 +52,7 @@ public class SimulationEngine {
         this.policy = policy;
         this.clock = new SimulationClock(config.getOpenMinute());
         this.random = new SeededRandomSource(config.getSeed());
+        this.stats = new StatsCollector(park, config);
         // The statistics collector is always attached, so that runDay() can
         // always return a fully populated record.
         this.observers.add(stats);
@@ -213,7 +214,7 @@ public class SimulationEngine {
         visitor.addWait(waited);
         visitor.setTargetRide(null);
         for (SimulationObserver observer : new ArrayList<>(observers)) {
-            observer.onVisitorLeftQueue(visitor, waited);
+            observer.onVisitorAbandoned(target, visitor, waited);
         }
     }
 
@@ -235,7 +236,7 @@ public class SimulationEngine {
             next.changeState(new RidingState());
             batch.add(next);
             for (SimulationObserver observer : new ArrayList<>(observers)) {
-                observer.onVisitorLeftQueue(next, waited);
+                observer.onVisitorBoarded(ride, next, waited);
             }
         }
         if (batch.isEmpty()) {

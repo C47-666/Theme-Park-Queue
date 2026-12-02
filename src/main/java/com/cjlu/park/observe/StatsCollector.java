@@ -2,21 +2,40 @@ package com.cjlu.park.observe;
 
 import com.cjlu.park.domain.Ride;
 import com.cjlu.park.domain.Visitor;
+import com.cjlu.park.engine.Park;
+import com.cjlu.park.engine.RunConfig;
+import com.cjlu.park.model.RideStats;
 import com.cjlu.park.persist.RunRecord;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Aggregates the metrics reported by the engine. */
+/**
+ * Aggregates the metrics reported by the engine, both for the whole park and for
+ * each ride. The per-ride figures are what the dashboard and the stored run
+ * results are built from.
+ */
 public class StatsCollector implements SimulationObserver {
 
+    private final Park park;
+    private final RunConfig config;
     private final Map<String, List<Integer>> waitSamplesByRide = new LinkedHashMap<>();
     private final Map<String, Integer> throughput = new LinkedHashMap<>();
+    private final Map<String, RideStats> perRide = new LinkedHashMap<>();
     private final List<Visitor> arrived = new ArrayList<>();
     private int arrivals;
     private long totalWait;
+
+    public StatsCollector(Park park, RunConfig config) {
+        this.park = park;
+        this.config = config;
+        for (Ride ride : park.getRides()) {
+            perRide.put(ride.getName(), new RideStats(ride.getName()));
+        }
+    }
 
     @Override
     public void onVisitorArrived(Visitor visitor) {
@@ -27,10 +46,36 @@ public class StatsCollector implements SimulationObserver {
     @Override
     public void onBatchLoaded(Ride ride, List<Visitor> batch) {
         throughput.merge(ride.getName(), batch.size(), Integer::sum);
+        RideStats stats = perRide.get(ride.getName());
+        if (stats != null) {
+            stats.recordBoarded(batch.size());
+        }
     }
 
     @Override
     public void onVisitorLeftQueue(Visitor visitor, int waitedMin) {
+        recordGlobalWait(waitedMin);
+    }
+
+    @Override
+    public void onVisitorBoarded(Ride ride, Visitor visitor, int waitedMin) {
+        recordGlobalWait(waitedMin);
+        RideStats stats = perRide.get(ride.getName());
+        if (stats != null) {
+            stats.recordWait(waitedMin);
+        }
+    }
+
+    @Override
+    public void onVisitorAbandoned(Ride ride, Visitor visitor, int waitedMin) {
+        recordGlobalWait(waitedMin);
+        RideStats stats = perRide.get(ride.getName());
+        if (stats != null) {
+            stats.recordAbandoned(waitedMin);
+        }
+    }
+
+    private void recordGlobalWait(int waitedMin) {
         waitSamplesByRide.computeIfAbsent("all", key -> new ArrayList<>()).add(waitedMin);
         totalWait += Math.max(0, waitedMin);
     }
@@ -44,6 +89,26 @@ public class StatsCollector implements SimulationObserver {
         record.getStats().put("leftWithoutRiding", (double) countWithoutRide());
         for (Map.Entry<String, Integer> entry : throughput.entrySet()) {
             record.getStats().put("throughput." + entry.getKey(), (double) entry.getValue());
+        }
+        applyUtilisation();
+        record.getRideStats().putAll(perRide);
+    }
+
+    /**
+     * Utilisation is the share of the seats a ride could have offered during the
+     * day that were actually used, so a ride that runs half empty scores low even
+     * when its queue is never empty.
+     */
+    private void applyUtilisation() {
+        for (Ride ride : park.getRides()) {
+            RideStats stats = perRide.get(ride.getName());
+            if (stats == null) {
+                continue;
+            }
+            int departures = Math.max(1, config.getDayLength() / ride.getDwellMin());
+            int seatsOffered = ride.getCapacity() * departures;
+            double used = stats.getBoarded() / seatsOffered;
+            stats.setUtilisation(Math.min(1.0, used));
         }
     }
 
@@ -87,6 +152,11 @@ public class StatsCollector implements SimulationObserver {
     /** Total number of guests that boarded, keyed by ride name. */
     public Map<String, Integer> getThroughput() {
         return throughput;
+    }
+
+    /** Live per-ride figures, used by the run screen while the day is simulated. */
+    public Map<String, RideStats> getPerRide() {
+        return Collections.unmodifiableMap(perRide);
     }
 
     private long totalRides() {
