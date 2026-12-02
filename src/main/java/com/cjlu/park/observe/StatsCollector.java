@@ -107,7 +107,10 @@ public class StatsCollector implements SimulationObserver {
             }
             int departures = Math.max(1, config.getDayLength() / ride.getDwellMin());
             int seatsOffered = ride.getCapacity() * departures;
-            double used = stats.getBoarded() / seatsOffered;
+            // Both operands are integers, so the division has to be forced to
+            // floating point; otherwise every ride shorter than a full house
+            // reports a utilisation of zero.
+            double used = seatsOffered == 0 ? 0 : stats.getBoarded() / (double) seatsOffered;
             stats.setUtilisation(Math.min(1.0, used));
         }
     }
