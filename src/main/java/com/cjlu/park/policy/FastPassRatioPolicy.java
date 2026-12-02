@@ -1,0 +1,76 @@
+package com.cjlu.park.policy;
+
+import com.cjlu.park.domain.Ride;
+import com.cjlu.park.domain.Visitor;
+
+import java.util.List;
+
+/**
+ * Admits a fixed number of fast-lane guests for every regular guest, so that
+ * the fast lane cannot starve the ordinary queue.
+ *
+ * <p>Among fast-lane guests the highest ticket priority goes first, and the
+ * same holds for the regular queue, so the policy degrades gracefully when one
+ * of the two groups is empty.</p>
+ */
+public class FastPassRatioPolicy implements QueuePolicy {
+
+    private final int fastPassPerRegular;
+    private int fastLaneServed;
+
+    public FastPassRatioPolicy(int fastPassPerRegular) {
+        if (fastPassPerRegular < 1) {
+            throw new IllegalArgumentException("fastPassPerRegular must be at least 1");
+        }
+        this.fastPassPerRegular = fastPassPerRegular;
+    }
+
+    public int getFastPassPerRegular() {
+        return fastPassPerRegular;
+    }
+
+    @Override
+    public Visitor selectNext(Ride ride) {
+        List<Visitor> queue = ride.getQueue();
+
+        boolean fastLaneDue = fastLaneServed < fastPassPerRegular;
+        Visitor candidate = fastLaneDue
+                ? best(queue, ride, true)
+                : best(queue, ride, false);
+
+        if (candidate == null) {
+            // The preferred lane is empty, so fall back to the other one rather
+            // than idling the ride.
+            candidate = best(queue, ride, !fastLaneDue);
+            if (candidate != null) {
+                fastLaneServed = candidate.getTicket().canUseFastLane() ? fastLaneServed + 1 : 0;
+                return candidate;
+            }
+            return null;
+        }
+
+        fastLaneServed = candidate.getTicket().canUseFastLane() ? fastLaneServed + 1 : 0;
+        return candidate;
+    }
+
+    private Visitor best(List<Visitor> queue, Ride ride, boolean fastLane) {
+        Visitor best = null;
+        for (Visitor visitor : queue) {
+            if (!visitor.canEnter(ride)) {
+                continue;
+            }
+            if (visitor.getTicket().canUseFastLane() != fastLane) {
+                continue;
+            }
+            if (best == null || visitor.getTicket().getPriority() > best.getTicket().getPriority()) {
+                best = visitor;
+            }
+        }
+        return best;
+    }
+
+    @Override
+    public String name() {
+        return "FastPassRatio(" + fastPassPerRegular + ":1)";
+    }
+}
