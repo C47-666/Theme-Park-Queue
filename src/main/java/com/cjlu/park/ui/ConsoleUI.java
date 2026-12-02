@@ -345,7 +345,7 @@ public class ConsoleUI {
     private void printBanner() {
         System.out.println("=========================================================");
         System.out.println(" Theme Park Queue Simulation and Decision Support System");
-        System.out.println(" COMP603 / ENSE600 - Assignment 1 (Project 1)");
+        System.out.println(" COMP603 / ENSE600 - Assignment 2 (Project 2)");
         System.out.println("=========================================================");
     }
 
