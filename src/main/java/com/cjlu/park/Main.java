@@ -1,11 +1,17 @@
 package com.cjlu.park;
 
+import com.cjlu.park.db.Database;
+import com.cjlu.park.gui.MainFrame;
+import com.cjlu.park.service.SimulationService;
 import com.cjlu.park.ui.ConsoleUI;
 
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+
 /**
- * Entry point. Deliberately does nothing except hand control to the console
- * interface, so that a different front end could replace it without touching
- * anything else.
+ * Entry point. The graphical interface is the default; the console interface is
+ * still available with {@code --console}, which is useful on a machine without a
+ * display.
  */
 public final class Main {
 
@@ -13,6 +19,20 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        new ConsoleUI().run();
+        if (args.length > 0 && "--console".equalsIgnoreCase(args[0])) {
+            new ConsoleUI().run();
+            return;
+        }
+        SwingUtilities.invokeLater(Main::launchGui);
+    }
+
+    private static void launchGui() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+            // The cross-platform look and feel is a usable fallback.
+        }
+        SimulationService service = new SimulationService(Database.getDefault());
+        new MainFrame(service).setVisible(true);
     }
 }
