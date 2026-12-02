@@ -77,23 +77,6 @@ public class RunComparator {
         return metrics;
     }
 
-    /** Convenience used by the console interface. */
-    public String compareAll(RunRepository repository) {
-        return compare(repository.findAll());
-    }
-
-    /** Convenience used by the console interface for a subset of ids. */
-    public String compareIds(RunRepository repository, List<String> runIds) {
-        List<RunRecord> selected = new java.util.ArrayList<>();
-        for (String id : runIds) {
-            RunRecord record = repository.findById(id);
-            if (record != null) {
-                selected.add(record);
-            }
-        }
-        return compare(selected);
-    }
-
     /** Exposed for tests. */
     public static String metricNames(List<RunRecord> records) {
         TreeSet<String> metrics = new TreeSet<>();

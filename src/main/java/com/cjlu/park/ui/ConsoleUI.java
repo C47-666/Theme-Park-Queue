@@ -1,14 +1,13 @@
 package com.cjlu.park.ui;
 
+import com.cjlu.park.db.Database;
 import com.cjlu.park.domain.Ride;
 import com.cjlu.park.engine.Park;
 import com.cjlu.park.engine.RunConfig;
 import com.cjlu.park.engine.SimulationEngine;
 import com.cjlu.park.observe.ConsoleReporter;
-import com.cjlu.park.persist.FileRunRepository;
 import com.cjlu.park.persist.RunComparator;
 import com.cjlu.park.persist.RunRecord;
-import com.cjlu.park.persist.RunRepository;
 import com.cjlu.park.policy.ArrivalStrategy;
 import com.cjlu.park.policy.FastPassRatioPolicy;
 import com.cjlu.park.policy.FifoPolicy;
@@ -16,6 +15,7 @@ import com.cjlu.park.policy.PoissonArrival;
 import com.cjlu.park.policy.QueuePolicy;
 import com.cjlu.park.policy.UniformArrival;
 import com.cjlu.park.policy.VipFirstPolicy;
+import com.cjlu.park.service.SimulationService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,10 +28,10 @@ import java.util.Scanner;
 public class ConsoleUI {
 
     private final Scanner scanner = new Scanner(System.in);
-    private final RunRepository repository = FileRunRepository.getInstance();
+    private final SimulationService service = new SimulationService(Database.getDefault());
     private final RunComparator comparator = new RunComparator();
 
-    private final Park park = Park.defaultPark();
+    private final Park park = service.getParkService().loadPark("CJLU Theme Park");
     private ArrivalStrategy arrival = new UniformArrival();
     private QueuePolicy policy = new FifoPolicy();
     private static final RunConfig DEFAULTS = RunConfig.defaults();
@@ -237,7 +237,7 @@ public class ConsoleUI {
 
         String answer = readLine("Save this run for later comparison? (y/n) [y]: ");
         if (answer.isEmpty() || answer.equalsIgnoreCase("y")) {
-            repository.save(record);
+            service.save(record);
             System.out.println(" Saved as " + record.getRunId() + " (FR-18).");
         }
     }
@@ -270,12 +270,12 @@ public class ConsoleUI {
             System.out.println(" No run has been completed yet - use option 6 first.");
             return;
         }
-        repository.save(lastRecord);
+        service.save(lastRecord);
         System.out.println(" Saved " + lastRecord.getRunId() + " (FR-18).");
     }
 
     private void compareSavedRuns() {
-        List<RunRecord> saved = repository.findAll();
+        List<RunRecord> saved = service.allRecords();
         if (saved.isEmpty()) {
             System.out.println(" No saved runs yet. Complete a run and save it first (FR-19).");
             return;
