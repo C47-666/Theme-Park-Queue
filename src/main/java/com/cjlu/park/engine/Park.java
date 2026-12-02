@@ -1,9 +1,9 @@
 package com.cjlu.park.engine;
 
-import com.cjlu.park.domain.FamilyRide;
 import com.cjlu.park.domain.Ride;
-import com.cjlu.park.domain.ThrillRide;
+import com.cjlu.park.domain.RideFactory;
 import com.cjlu.park.domain.Visitor;
+import com.cjlu.park.model.RideDefinition;
 import com.cjlu.park.policy.AdmissionRule;
 import com.cjlu.park.policy.AllOfRule;
 import com.cjlu.park.policy.MinHeightRule;
@@ -24,17 +24,28 @@ public class Park {
         this.name = name;
     }
 
-    /** The rides of the default park used by the console interface (FR-1). */
+    /**
+     * A park built from the stored ride rows. The fallback data lives in
+     * {@link RideDefinition#defaults()} so that the seeded database and this
+     * method can never drift apart.
+     */
     public static Park defaultPark() {
         Park park = new Park("CJLU Theme Park");
-        park.addRide(new ThrillRide("Speed Coaster", 24, 3, 140, false));
-        park.addRide(new ThrillRide("Sky Drop", 8, 5, 140, true));
-        park.addRide(new FamilyRide("Carousel", 30, 4, 0));
-        park.addRide(new FamilyRide("Tea Cups", 16, 3, 0));
-        park.addRule(new MinHeightRule());
-        park.addRule(new RideOpenRule());
-        park.addRule(new TicketValidityRule());
+        for (Ride ride : RideFactory.createAll(RideDefinition.defaults())) {
+            park.addRide(ride);
+        }
+        park.addStandardAdmissionRules();
         return park;
+    }
+
+    /**
+     * The admission rules every park uses: the ride must be open, the guest must
+     * be tall enough and the ticket must be valid for that ride.
+     */
+    public void addStandardAdmissionRules() {
+        addRule(new MinHeightRule());
+        addRule(new RideOpenRule());
+        addRule(new TicketValidityRule());
     }
 
     public String getName() {

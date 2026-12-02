@@ -24,3 +24,6 @@ Thumbs.db
 # ---- Runtime output written by the simulator ----
 data/
 *.log
+
+# ---- Embedded Derby database (created on first run) ----
+/db/

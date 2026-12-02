@@ -6,18 +6,29 @@
 
   <groupId>com.cjlu</groupId>
   <artifactId>theme-park-queue</artifactId>
-  <version>1.0.0-SNAPSHOT</version>
+  <version>2.0.0-SNAPSHOT</version>
   <packaging>jar</packaging>
 
   <name>Theme Park Queue Simulation and Operations Decision-Support System</name>
-  <description>COMP603 / ENSE600 Assignment 1 (Project 1) - Java CUI implementation</description>
+  <description>COMP603 / ENSE600 Assignment 2 (Project 2) - Java GUI implementation</description>
 
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <derby.version>10.16.1.1</derby.version>
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>org.apache.derby</groupId>
+      <artifactId>derby</artifactId>
+      <version>${derby.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.derby</groupId>
+      <artifactId>derbyshared</artifactId>
+      <version>${derby.version}</version>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
@@ -44,6 +55,18 @@
         <version>3.2.0</version>
         <configuration>
           <mainClass>com.cjlu.park.Main</mainClass>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.1</version>
+        <configuration>
+          <archive>
+            <manifest>
+              <mainClass>com.cjlu.park.Main</mainClass>
+            </manifest>
+          </archive>
         </configuration>
       </plugin>
     </plugins>

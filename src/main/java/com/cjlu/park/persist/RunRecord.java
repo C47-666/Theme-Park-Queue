@@ -1,7 +1,9 @@
 package com.cjlu.park.persist;
 
 import com.cjlu.park.engine.RunConfig;
+import com.cjlu.park.model.RideStats;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -14,6 +16,8 @@ public class RunRecord {
     private final long seed;
     private final RunConfig config;
     private final Map<String, Double> stats = new LinkedHashMap<>();
+    private final Map<String, RideStats> rideStats = new LinkedHashMap<>();
+    private LocalDateTime finishedAt = LocalDateTime.now();
 
     public RunRecord(String runId, String policyName, String arrivalName,
                      long seed, RunConfig config) {
@@ -22,6 +26,12 @@ public class RunRecord {
         this.arrivalName = arrivalName;
         this.seed = seed;
         this.config = config;
+    }
+
+    public RunRecord(String runId, String policyName, String arrivalName, long seed,
+                     RunConfig config, LocalDateTime finishedAt) {
+        this(runId, policyName, arrivalName, seed, config);
+        this.finishedAt = finishedAt;
     }
 
     public String getRunId() {
@@ -48,7 +58,26 @@ public class RunRecord {
         return stats;
     }
 
-    /** One CSV line, used by the file repository. */
+    /** Per-ride figures of this run, keyed by ride name. */
+    public Map<String, RideStats> getRideStats() {
+        return rideStats;
+    }
+
+    public LocalDateTime getFinishedAt() {
+        return finishedAt;
+    }
+
+    public void setFinishedAt(LocalDateTime finishedAt) {
+        this.finishedAt = finishedAt;
+    }
+
+    /** Convenience for reports: one value from the statistics map. */
+    public double stat(String key) {
+        Double value = stats.get(key);
+        return value == null ? 0 : value;
+    }
+
+    /** One CSV line, used when a run is exported for a spreadsheet. */
     public String toCsvLine() {
         StringBuilder line = new StringBuilder();
         line.append(runId).append(',').append(policyName).append(',')
