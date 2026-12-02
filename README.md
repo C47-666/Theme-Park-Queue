@@ -1,113 +1,99 @@
-# Theme Park Queue Simulation and Operations Decision-Support System
+# Theme Park Queue — Operations Decision Support
 
-COMP603 / ENSE600 - Program Design & Construction - Assignment 1 (Project 1)
-2026 CJLU
+COMP603 / ENSE600 — Program Design & Construction — 2026 CJLU
+
+Project 1 built a console simulator of one operating day at a theme park. Project 2
+keeps the same topic and turns it into a desktop application: a Swing interface, an
+embedded Apache Derby database, a layered architecture and a JUnit test suite.
 
 ## What the system does
 
-The simulator models one operating day at a theme park and lets an operations
-planner compare queue-management policies. Visitors arrive across the day
-according to a configurable arrival pattern and distribute themselves among the
-park's rides. Each ride has a fixed capacity per departure, a boarding duration
-and admission restrictions; its queue is served according to a swappable queue
-policy - plain first-in-first-out, a FastPass-to-regular admission ratio, or
-strict VIP priority. After a run the system reports per-ride average and maximum
-waiting time, throughput and capacity utilisation, persists the result, and can
-compare several saved runs side by side.
+A park planner configures a day (day length, arrival rate, random seed, arrival
+pattern, queue policy), watches the queues while the day is simulated minute by
+minute, and then gets a report per ride: guests boarded, guests who gave up,
+average and longest wait, and the share of seats actually filled. Every finished
+day is stored in the database, so runs can be reopened later and compared side by
+side to decide which queue policy serves guests best.
 
 ## Build and run
 
-The project is a standard Maven project and needs **no manual configuration**.
+The project is a standard Maven project. It needs a JDK 17 or newer and nothing
+else — no database server, no manual schema, no extra JAR files.
 
 ```
-mvn clean compile          # build
-mvn exec:java              # run the console application
-mvn test                   # run the JUnit 4 test suite
+./mvnw clean test        # build and run all 68 tests
+./mvnw exec:java         # start the graphical application
+./mvnw exec:java -Dexec.args="--console"   # start the console interface instead
 ```
 
-No global Maven installation is required - a Maven Wrapper (`./mvnw`) is
-included, so `./mvnw clean compile` works on a machine that only has a JDK.
+The first launch creates `db/parkdb` and fills it with the four standard rides.
+Deleting that folder resets the application to its initial state.
 
-## Requirements
+## Architecture
 
-- JDK 17 or newer
-- Nothing else (no database, no external library beyond JUnit for tests)
-
-## Package structure
+Three layers, one direction of dependency: interface → service → data access →
+database. Nothing in the domain or the data layer knows that a window exists.
 
 | Package | Responsibility |
 | --- | --- |
-| `com.cjlu.park` | `Main` - entry point only |
-| `com.cjlu.park.domain` | The model: visitors, tickets, rides and the visitor lifecycle. Knows nothing about the console or storage. |
-| `com.cjlu.park.policy` | The swappable rules: queue-selection policies, arrival strategies and admission rules. |
-| `com.cjlu.park.engine` | Orchestration: the simulation clock, the seedable random source, the visitor factory and the engine that drives a run. |
-| `com.cjlu.park.observe` | Observation: the statistics collector and the console reporter, both driven through `SimulationObserver`. |
-| `com.cjlu.park.persist` | Durability: `RunRecord`, the `RunRepository` abstraction and its file-backed implementation. |
-| `com.cjlu.park.ui` | The console user interface. |
+| `com.cjlu.park.gui` | Swing screens, theme, dialogs. No SQL, no simulation rules. |
+| `com.cjlu.park.service` | `ParkService` (ride rules), `SimulationService` (runs), `PolicyFactory` |
+| `com.cjlu.park.dao` | `RideDao` / `RunDao` interfaces and their JDBC implementations |
+| `com.cjlu.park.db` | `Database` (connection factory), `SchemaBootstrap` (DDL + seed) |
+| `com.cjlu.park.engine` | `SimulationEngine`, `Park`, clock, visitor factory |
+| `com.cjlu.park.domain` | `Ride` hierarchy, `Ticket` hierarchy, `Visitor`, states |
+| `com.cjlu.park.policy` | Queue policies and admission rules (strategy pattern) |
+| `com.cjlu.park.observe` | `SimulationObserver`, `StatsCollector` |
+| `com.cjlu.park.model` | Value types shared by the layers (`RideDefinition`, `RunSummary`, `RideStats`) |
 
-## Design patterns applied
+### Design patterns
 
-- **Strategy** - `QueuePolicy` and `ArrivalStrategy` make the selection and
-  arrival rules replaceable without touching `Ride` or `SimulationEngine`.
-- **State** - `VisitorState` models the visitor lifecycle so that illegal flag
-  combinations cannot occur.
-- **Observer** - `SimulationObserver` decouples measurement and reporting from
-  the engine.
-- **Composite** - `AllOfRule` is itself an `AdmissionRule`, so admission rules
-  compose.
-- **Factory** - `VisitorFactory` is the single place where visitors are built.
-- **Singleton** - the file repository is created once and shared.
-- **DAO / Repository** - `RunRepository` isolates the storage mechanism, so a
-  different backend can be substituted without changing the engine.
+- **MVC** — the Swing panels are views, `MainFrame` coordinates them, the service
+  layer holds the behaviour, and `RunRecord` / `RideStats` are the model the views read.
+- **DAO** — `RideDao` and `RunDao` hide Derby completely; `JdbcRideDao` and
+  `JdbcRunDao` are the only classes that contain SQL.
+- **Singleton** — `Database.getDefault()` is the single connection factory.
+- **Factory** — `RideFactory` turns a stored row into the right `Ride` subclass;
+  `PolicyFactory` turns a label into a strategy; `VisitorFactory` creates guests.
+- **Strategy** — `QueuePolicy` (FIFO, FastPass ratio, VIP first) and
+  `ArrivalStrategy` (uniform, Poisson) are swappable without touching the engine.
+- **Observer** — the engine reports arrivals, boardings and abandoned queues to
+  `StatsCollector` and to the live screen; the engine knows only the interface.
+- **Mediator** — `MainFrame` passes an engine from the setup screen to the run
+  screen and a finished `RunRecord` to the result screen, so no screen references another.
 
-## Extensibility
+## Database
 
-The interface set is the extension point. A different storage backend is a new
-`RunRepository`; a new queue rule is a new `QueuePolicy`; a new admission rule
-is a new `AdmissionRule`. None of them requires editing the engine.
+Apache Derby, embedded mode, JDBC, reached only through the DAO layer.
 
-## Status
+| Table | Contents |
+| --- | --- |
+| `rides` | ride configuration edited on the Rides screen; read at the start of every run |
+| `runs` | one row per simulated day: settings, seed, finish time, headline figures |
+| `ride_results` | per-ride figures of a run, foreign key to `runs` with cascade delete |
 
-The simulator runs end to end: a park day can be configured, advanced minute by
-minute, run to completion, reported and saved, and any number of saved runs can
-be compared side by side. `mvn clean test` builds the project and runs the
-JUnit 4 suite; `mvn exec:java` starts the console interface.
+Reads: rides by name/id, all rides, run history (newest first), one run with its
+per-ride rows, average wait grouped by policy, run count.
+Writes: insert/update/delete ride, insert run with its per-ride rows (one
+transaction), delete run.
 
-### What the default scenario shows
+## Tests
 
-The default park (four rides, about 22 seats per minute of total capacity) is
-sensitive to the arrival rate in the way queueing theory predicts:
+`./mvnw test` runs 68 JUnit 4 cases. The ones written for Project 2:
 
-| guests/minute | arrivals | average wait | longest wait | guests who never rode |
-| --- | --- | --- | --- | --- |
-| 4 | 2418 | 0.03 min | 3 min | 19 |
-| 6 | 3635 | 0.11 min | 4 min | 38 |
-| 8 | 4797 | 10.68 min | 21 min | 218 |
-| 10 | 5988 | 21.99 min | 36 min | 1266 |
+| Test class | Covers |
+| --- | --- |
+| `JdbcRideDaoTest` | seeding, generated keys, update, delete, duplicate name |
+| `JdbcRunDaoTest` | round trip, newest-first history, cascade delete, policy averages, rollback of a half-written run |
+| `ParkServiceTest` | unique names, renaming, the last ride cannot be deleted |
+| `SimulationServiceTest` | a day is stored and reopened, determinism, utilisation sanity |
+| `CsvExporterTest` | one row per ride, quoting of names with commas |
 
-Below the capacity of the park the queues drain as fast as they form; once
-demand approaches capacity the waiting time grows sharply. 8 guests per minute
-is the default because it sits in that interesting region, where the choice of
-queue policy actually changes the outcome:
+### One defect found and fixed
 
-| policy (8 guests/min, uniform arrivals) | average wait | longest wait |
-| --- | --- | --- |
-| FIFO | 10.68 min | 21 min |
-| FastPassRatio(3:1) | 8.62 min | 33 min |
-| VipFirst | 8.65 min | 32 min |
-
-That is the trade-off the tool exists to expose: giving priority to some guests
-lowers the average wait but lengthens the worst case for everybody else.
-
-### Modelling decisions, stated rather than hidden
-
-- Boarding is instantaneous at a minute boundary; the dwell time then occupies
-  whole minutes.
-- Every guest arrives with a plan of 2 to 4 rides and leaves once the plan is
-  complete. Without such a limit guests would ride indefinitely and the park
-  would saturate for reasons that have nothing to do with the queue policy.
-- A guest that runs out of patience abandons the visit rather than moving to
-  another ride. This keeps the model free of hidden retry state and makes the
-  abandonment rate a meaningful metric.
-- A guest that balks at a long queue looks again on the next minute and leaves
-  the park at closing time.
+`StatsCollector` divided two `int` values when it calculated seat utilisation, so
+the result was truncated to zero before it was widened to `double`. Every ride
+reported 0% seats filled while its passenger count was correct.
+`SimulationServiceTest.aRideThatCarriedGuestsHasPositiveUtilisation` failed with
+"Carousel carried 1751 guests but reported utilisation 0.0"; the fix is commit
+`822ae0b`, and the test passes since.

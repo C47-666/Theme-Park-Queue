@@ -24,12 +24,13 @@ import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Report of one finished run: headline figures and the per-ride breakdown. */
 public class ResultsPanel extends JPanel implements Refreshable {
 
     private static final DateTimeFormatter STAMP =
-            DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
+            DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH);
 
     private final MainFrame frame;
 
@@ -101,6 +102,7 @@ public class ResultsPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
+        Theme.setColumnWidths(table, 210, 100, 110, 100, 100, 110);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
         return card;
@@ -235,6 +237,20 @@ public class ResultsPanel extends JPanel implements Refreshable {
         @Override
         public String getColumnName(int column) {
             return COLUMNS[column];
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            switch (columnIndex) {
+                case 1:
+                case 2:
+                case 4:
+                    return Integer.class;
+                case 3:
+                    return Double.class;
+                default:
+                    return String.class;
+            }
         }
 
         @Override

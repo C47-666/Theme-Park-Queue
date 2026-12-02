@@ -104,6 +104,7 @@ public class ComparePanel extends JPanel implements Refreshable {
         top.add(buttons, BorderLayout.EAST);
 
         Theme.styleTable(availableTable);
+        Theme.setColumnWidths(availableTable, 180, 150, 180, 100, 80, 90, 90);
         card.add(top, BorderLayout.NORTH);
         card.add(Theme.scroll(availableTable), BorderLayout.CENTER);
         return card;
@@ -124,6 +125,7 @@ public class ComparePanel extends JPanel implements Refreshable {
         bars.setPreferredSize(new Dimension(10, 96));
 
         Theme.styleTable(comparisonTable);
+        Theme.setColumnWidths(comparisonTable, 180, 180, 90, 90, 90, 80, 140);
         comparisonTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
 
         JPanel body = new JPanel(new BorderLayout(0, 10));
@@ -226,7 +228,7 @@ public class ComparePanel extends JPanel implements Refreshable {
                 return;
             }
 
-            int labelWidth = 96;
+            int labelWidth = 150;
             int valueWidth = 60;
             int barSpace = Math.max(10, getWidth() - labelWidth - valueWidth - 8);
             int rowHeight = Math.max(16, Math.min(24, (getHeight() - 8) / runs.size()));

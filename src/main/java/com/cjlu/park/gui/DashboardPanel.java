@@ -95,6 +95,7 @@ public class DashboardPanel extends JPanel implements Refreshable {
         header.add(viewAll, BorderLayout.EAST);
 
         Theme.styleTable(table);
+        Theme.setColumnWidths(table, 180, 150, 180, 90, 100);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -159,6 +160,6 @@ public class DashboardPanel extends JPanel implements Refreshable {
     private String shorten(String policy) {
         return policy.replace("First come, first served", "FIFO")
                 .replace("FastPass ratio", "FastPass")
-                .replace("VIP first", "VIP");
+                .replace("VIP first", "VIP first");
     }
 }

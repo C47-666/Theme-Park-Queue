@@ -25,7 +25,7 @@ public final class SchemaBootstrap {
             + " dwell_min INTEGER NOT NULL,"
             + " min_height_cm INTEGER NOT NULL,"
             + " premium SMALLINT NOT NULL,"
-            + " open SMALLINT NOT NULL,"
+            + " is_open SMALLINT NOT NULL,"
             + " CONSTRAINT pk_rides PRIMARY KEY (ride_id),"
             + " CONSTRAINT uq_rides_name UNIQUE (name),"
             + " CONSTRAINT ck_rides_capacity CHECK (capacity >= 1),"

@@ -6,6 +6,7 @@ import javax.swing.table.AbstractTableModel;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Table model for saved runs. The dashboard shows a few columns and the history
@@ -37,7 +38,7 @@ public class RunTableModel extends AbstractTableModel {
     }
 
     private static final DateTimeFormatter FINISHED =
-            DateTimeFormatter.ofPattern("dd MMM HH:mm");
+            DateTimeFormatter.ofPattern("dd MMM HH:mm", Locale.ENGLISH);
 
     private final Column[] columns;
     private List<RunSummary> runs = new ArrayList<>();

@@ -16,4 +16,13 @@ public interface QueuePolicy {
     Visitor selectNext(Ride ride);
 
     String name();
+
+    /**
+     * Label used by the interface and stored with each run. Keeping it separate
+     * from {@link #name()} means the technical name stays stable for comparisons
+     * while the user sees wording that makes sense to them.
+     */
+    default String displayName() {
+        return name();
+    }
 }

@@ -86,10 +86,18 @@ public final class Theme {
         field.setBackground(SURFACE);
         field.setPreferredSize(new java.awt.Dimension(230, 32));
         if (field instanceof javax.swing.JTextField
-                || field instanceof javax.swing.JComboBox<?>) {
+                || field instanceof javax.swing.JComboBox<?>
+                || field instanceof javax.swing.JSpinner) {
             field.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                     javax.swing.BorderFactory.createLineBorder(BORDER),
-                    new EmptyBorder(5, 9, 5, 9)));
+                    new EmptyBorder(4, 8, 4, 8)));
+        }
+    }
+
+    /** Preferred widths for the columns, in table order. */
+    public static void setColumnWidths(JTable table, int... widths) {
+        for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
     }
 

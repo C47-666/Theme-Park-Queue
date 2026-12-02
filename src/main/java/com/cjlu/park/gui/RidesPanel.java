@@ -68,6 +68,7 @@ public class RidesPanel extends JPanel implements Refreshable {
         header.add(hintLabel);
 
         Theme.styleTable(table);
+        Theme.setColumnWidths(table, 190, 120, 100, 100, 110, 100, 100);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -182,6 +183,11 @@ public class RidesPanel extends JPanel implements Refreshable {
         @Override
         public String getColumnName(int column) {
             return COLUMNS[column];
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            return columnIndex == 2 ? Integer.class : String.class;
         }
 
         @Override

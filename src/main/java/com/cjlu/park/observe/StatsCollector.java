@@ -50,6 +50,9 @@ public class StatsCollector implements SimulationObserver {
         if (stats != null) {
             stats.recordBoarded(batch.size());
         }
+        // Kept up to date while the day runs, so the live screen does not show
+        // 0% until the closing minute.
+        applyUtilisation();
     }
 
     @Override

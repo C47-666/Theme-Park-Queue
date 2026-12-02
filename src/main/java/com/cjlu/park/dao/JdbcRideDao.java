@@ -17,7 +17,7 @@ import java.util.Optional;
 public class JdbcRideDao implements RideDao {
 
     private static final String COLUMNS =
-            "ride_id, name, ride_type, capacity, dwell_min, min_height_cm, premium, open";
+            "ride_id, name, ride_type, capacity, dwell_min, min_height_cm, premium, is_open";
 
     private final Database database;
 
@@ -72,7 +72,7 @@ public class JdbcRideDao implements RideDao {
     @Override
     public RideDefinition insert(RideDefinition ride) {
         String sql = "INSERT INTO rides (name, ride_type, capacity, dwell_min, min_height_cm,"
-                + " premium, open) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + " premium, is_open) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql,
                      Statement.RETURN_GENERATED_KEYS)) {
@@ -95,7 +95,7 @@ public class JdbcRideDao implements RideDao {
     @Override
     public boolean update(RideDefinition ride) {
         String sql = "UPDATE rides SET name = ?, ride_type = ?, capacity = ?, dwell_min = ?,"
-                + " min_height_cm = ?, premium = ?, open = ? WHERE ride_id = ?";
+                + " min_height_cm = ?, premium = ?, is_open = ? WHERE ride_id = ?";
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, ride);
@@ -148,7 +148,7 @@ public class JdbcRideDao implements RideDao {
                 rows.getInt("dwell_min"),
                 rows.getInt("min_height_cm"),
                 rows.getInt("premium") == 1,
-                rows.getInt("open") == 1);
+                rows.getInt("is_open") == 1);
     }
 
     /**

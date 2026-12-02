@@ -20,4 +20,9 @@ public class FifoPolicy implements QueuePolicy {
     public String name() {
         return "FIFO";
     }
+
+    @Override
+    public String displayName() {
+        return "First come, first served";
+    }
 }

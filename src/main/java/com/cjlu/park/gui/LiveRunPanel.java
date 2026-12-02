@@ -115,6 +115,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
+        Theme.setColumnWidths(table, 200, 80, 90, 90, 90, 90, 90, 100);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
         return card;
@@ -152,7 +153,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         this.result = null;
         this.model.setEngine(engine);
 
-        policyLabel.setText("Queue policy: " + engine.getPolicy().name()
+        policyLabel.setText("Queue policy: " + engine.getPolicy().displayName()
                 + "   -   arrivals: " + engine.getArrival().name()
                 + "   -   seed " + engine.getConfig().getSeed());
         progress.setMaximum(engine.getConfig().getDayLength());
@@ -296,6 +297,22 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         @Override
         public String getColumnName(int column) {
             return COLUMNS[column];
+        }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            switch (columnIndex) {
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                case 6:
+                    return Integer.class;
+                case 5:
+                    return Double.class;
+                default:
+                    return String.class;
+            }
         }
 
         @Override

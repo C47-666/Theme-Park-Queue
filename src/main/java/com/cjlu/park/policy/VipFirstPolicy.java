@@ -24,4 +24,9 @@ public class VipFirstPolicy implements QueuePolicy {
     public String name() {
         return "VipFirst";
     }
+
+    @Override
+    public String displayName() {
+        return "VIP first";
+    }
 }

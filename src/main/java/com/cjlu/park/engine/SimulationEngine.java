@@ -112,7 +112,7 @@ public class SimulationEngine {
         while (!dayFinished) {
             tickOneMinute();
         }
-        RunRecord record = new RunRecord(nextRunId(), policy.name(), arrival.name(),
+        RunRecord record = new RunRecord(nextRunId(), policy.displayName(), arrival.name(),
                 config.getSeed(), config);
         for (SimulationObserver observer : new ArrayList<>(observers)) {
             observer.onRunFinished(record);

@@ -73,4 +73,9 @@ public class FastPassRatioPolicy implements QueuePolicy {
     public String name() {
         return "FastPassRatio(" + fastPassPerRegular + ":1)";
     }
+
+    @Override
+    public String displayName() {
+        return "FastPass ratio (" + fastPassPerRegular + ":1)";
+    }
 }

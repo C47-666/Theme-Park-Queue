@@ -74,6 +74,7 @@ public class HistoryPanel extends JPanel implements Refreshable {
         header.add(countLabel);
 
         Theme.styleTable(table);
+        Theme.setColumnWidths(table, 180, 150, 190, 110, 80, 90, 90, 80, 150);
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent event) {
