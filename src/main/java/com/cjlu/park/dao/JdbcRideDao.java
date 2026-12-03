@@ -17,7 +17,8 @@ import java.util.Optional;
 public class JdbcRideDao implements RideDao {
 
     private static final String COLUMNS =
-            "ride_id, name, ride_type, capacity, dwell_min, min_height_cm, premium, is_open";
+            "ride_id, name, ride_type, capacity, dwell_min, min_height_cm, premium, is_open,"
+                    + " open_minute, close_minute";
 
     private final Database database;
 
@@ -72,7 +73,7 @@ public class JdbcRideDao implements RideDao {
     @Override
     public RideDefinition insert(RideDefinition ride) {
         String sql = "INSERT INTO rides (name, ride_type, capacity, dwell_min, min_height_cm,"
-                + " premium, is_open) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                + " premium, is_open, open_minute, close_minute) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql,
                      Statement.RETURN_GENERATED_KEYS)) {
@@ -95,11 +96,12 @@ public class JdbcRideDao implements RideDao {
     @Override
     public boolean update(RideDefinition ride) {
         String sql = "UPDATE rides SET name = ?, ride_type = ?, capacity = ?, dwell_min = ?,"
-                + " min_height_cm = ?, premium = ?, is_open = ? WHERE ride_id = ?";
+                + " min_height_cm = ?, premium = ?, is_open = ?, open_minute = ?, close_minute = ?"
+                + " WHERE ride_id = ?";
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, ride);
-            statement.setInt(8, ride.getRideId());
+            statement.setInt(10, ride.getRideId());
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
             throw translate("could not update the ride " + ride.getName(), e);
@@ -137,6 +139,8 @@ public class JdbcRideDao implements RideDao {
         statement.setInt(5, ride.getMinHeightCm());
         statement.setInt(6, ride.isPremium() ? 1 : 0);
         statement.setInt(7, ride.isOpen() ? 1 : 0);
+        statement.setInt(8, ride.getOpenMinute());
+        statement.setInt(9, ride.getCloseMinute());
     }
 
     private RideDefinition map(ResultSet rows) throws SQLException {
@@ -148,7 +152,9 @@ public class JdbcRideDao implements RideDao {
                 rows.getInt("dwell_min"),
                 rows.getInt("min_height_cm"),
                 rows.getInt("premium") == 1,
-                rows.getInt("is_open") == 1);
+                rows.getInt("is_open") == 1,
+                rows.getInt("open_minute"),
+                rows.getInt("close_minute"));
     }
 
     /**

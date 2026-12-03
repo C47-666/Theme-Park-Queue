@@ -104,7 +104,7 @@ public class SimulationEngineTest {
     public void aClosedRideCarriesNobody() {
         Park park = park();
         for (Ride ride : park.getRides()) {
-            ride.setOpen(false);
+            ride.setAvailableToday(false);
         }
         RunConfig config = new RunConfig("Test Park", 0, 120, 12, 5L);
         RunRecord record = new SimulationEngine(park, config, new UniformArrival(),

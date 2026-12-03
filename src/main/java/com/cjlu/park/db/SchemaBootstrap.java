@@ -26,6 +26,8 @@ public final class SchemaBootstrap {
             + " min_height_cm INTEGER NOT NULL,"
             + " premium SMALLINT NOT NULL,"
             + " is_open SMALLINT NOT NULL,"
+            + " open_minute INTEGER NOT NULL,"
+            + " close_minute INTEGER NOT NULL,"
             + " CONSTRAINT pk_rides PRIMARY KEY (ride_id),"
             + " CONSTRAINT uq_rides_name UNIQUE (name),"
             + " CONSTRAINT ck_rides_capacity CHECK (capacity >= 1),"
@@ -77,6 +79,13 @@ public final class SchemaBootstrap {
         try (Connection connection = database.openConnection()) {
             if (!tableExists(connection, "RIDES")) {
                 execute(connection, CREATE_RIDES);
+            } else {
+                // A database created by an earlier version has no operating
+                // window yet; adding the columns keeps the upgrade manual-free.
+                addColumnIfMissing(connection, "RIDES", "OPEN_MINUTE",
+                        "ALTER TABLE rides ADD COLUMN open_minute INTEGER NOT NULL DEFAULT 0");
+                addColumnIfMissing(connection, "RIDES", "CLOSE_MINUTE",
+                        "ALTER TABLE rides ADD COLUMN close_minute INTEGER NOT NULL DEFAULT 1440");
             }
             if (!tableExists(connection, "RUNS")) {
                 execute(connection, CREATE_RUNS);
@@ -102,6 +111,21 @@ public final class SchemaBootstrap {
         }
         for (RideDefinition ride : RideDefinition.defaults()) {
             rideDao.insert(ride);
+        }
+    }
+
+    private void addColumnIfMissing(Connection connection, String table, String column,
+                                    String sql) throws SQLException {
+        if (!columnExists(connection, table, column)) {
+            execute(connection, sql);
+        }
+    }
+
+    private boolean columnExists(Connection connection, String table, String column)
+            throws SQLException {
+        DatabaseMetaData meta = connection.getMetaData();
+        try (ResultSet rows = meta.getColumns(null, null, table, column)) {
+            return rows.next();
         }
     }
 

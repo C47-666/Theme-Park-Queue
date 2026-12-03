@@ -9,8 +9,9 @@ embedded Apache Derby database, a layered architecture and a JUnit test suite.
 ## What the system does
 
 A park planner configures a day (day length, arrival rate, random seed, arrival
-pattern, queue policy), watches the queues while the day is simulated minute by
-minute, or runs all three queue policies with one click. Then it gets a report per ride: guests boarded, guests who gave up,
+pattern, queue policy), can give any ride a daily operating window so that a
+maintenance break is part of the simulation, watches the queues while the day is
+simulated minute by minute, or runs all three queue policies with one click. Then it gets a report per ride: guests boarded, guests who gave up,
 average and longest wait, and the share of seats actually filled. Every finished
 day is stored in the database, so runs can be reopened later and compared side by
 side to decide which queue policy serves guests best.
@@ -21,7 +22,7 @@ The project is a standard Maven project. It needs a JDK 17 or newer and nothing
 else — no database server, no manual schema, no extra JAR files.
 
 ```
-./mvnw clean test        # build and run all 80 tests
+./mvnw clean test        # build and run all 89 tests
 ./mvnw exec:java         # start the graphical application
 ./mvnw exec:java -Dexec.args="--console"   # start the console interface instead
 ```
@@ -68,9 +69,13 @@ Apache Derby, embedded mode, JDBC, reached only through the DAO layer.
 
 | Table | Contents |
 | --- | --- |
-| `rides` | ride configuration edited on the Rides screen; read at the start of every run |
+| `rides` | ride configuration edited on the Rides screen: capacity, restrictions, whether it runs today and its opening window; read at the start of every run |
 | `runs` | one row per simulated day: settings, seed, finish time, headline figures |
 | `ride_results` | per-ride figures of a run, foreign key to `runs` with cascade delete |
+
+The bootstrap also upgrades a database created by the previous version: if the
+`rides` table has no operating-window columns yet they are added on start-up, so
+an existing park keeps its data without a manual migration.
 
 Reads: rides by name/id, all rides, run history (newest first), one run with its
 per-ride rows, average wait grouped by policy, run count.
@@ -79,7 +84,7 @@ transaction), delete run.
 
 ## Tests
 
-`./mvnw test` runs 80 JUnit 4 cases. The ones written for Project 2:
+`./mvnw test` runs 89 JUnit 4 cases. The ones written for Project 2:
 
 | Test class | Covers |
 | --- | --- |
@@ -88,7 +93,8 @@ transaction), delete run.
 | `ParkServiceTest` | unique names, renaming, the last ride cannot be deleted |
 | `SimulationServiceTest` | a day is stored and reopened, determinism, utilisation sanity |
 | `CsvExporterTest` | one row per ride, quoting of names with commas |
-| `RideDefinitionTest` | name/capacity boundaries before SQL is reached |
+| `RideDefinitionTest` | name/capacity/window boundaries before SQL is reached |
+| `RideScheduleTest` | a ride only boards inside its window; utilisation uses open minutes |
 | `RunFilterTest` | history filter by policy and free-text search |
 
 ### One defect found and fixed

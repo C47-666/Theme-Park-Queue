@@ -39,6 +39,10 @@ public class RideDialog extends JDialog {
     private final JSpinner heightSpinner = new JSpinner(new SpinnerNumberModel(120, 0, 200, 5));
     private final JCheckBox premiumBox = new JCheckBox("Reserve fast-lane seats");
     private final JCheckBox openBox = new JCheckBox("Open today", true);
+    private final JCheckBox allDayBox = new JCheckBox("Runs for the whole day", true);
+    private final JSpinner openMinuteSpinner = new JSpinner(new SpinnerNumberModel(0, 0, 690, 30));
+    private final JSpinner closeMinuteSpinner =
+            new JSpinner(new SpinnerNumberModel(600, 30, 720, 30));
     private final JLabel errorLabel = new JLabel(" ");
 
     private boolean saved;
@@ -60,12 +64,17 @@ public class RideDialog extends JDialog {
         Theme.styleInput(capacitySpinner);
         Theme.styleInput(dwellSpinner);
         Theme.styleInput(heightSpinner);
+        Theme.styleInput(openMinuteSpinner);
+        Theme.styleInput(closeMinuteSpinner);
         premiumBox.setOpaque(false);
         premiumBox.setFont(Theme.regular(13));
         openBox.setOpaque(false);
         openBox.setFont(Theme.regular(13));
+        allDayBox.setOpaque(false);
+        allDayBox.setFont(Theme.regular(13));
 
         typeCombo.addActionListener(event -> premiumBox.setEnabled(isThrill()));
+        allDayBox.addActionListener(event -> updateHoursState());
 
         if (existing != null) {
             nameField.setText(existing.getName());
@@ -75,10 +84,16 @@ public class RideDialog extends JDialog {
             heightSpinner.setValue(existing.getMinHeightCm());
             premiumBox.setSelected(existing.isPremium());
             openBox.setSelected(existing.isOpen());
+            boolean allDay = existing.isOpenAllDay();
+            allDayBox.setSelected(allDay);
+            openMinuteSpinner.setValue(allDay ? 0 : existing.getOpenMinute());
+            closeMinuteSpinner.setValue(allDay ? 600 : Math.min(720, existing.getCloseMinute()));
         }
         premiumBox.setEnabled(isThrill());
+        updateHoursState();
 
-        setSize(520, 380);
+        pack();
+        setSize(Math.max(560, getWidth()), getHeight());
         setLocationRelativeTo(owner);
         setResizable(false);
     }
@@ -89,7 +104,7 @@ public class RideDialog extends JDialog {
 
         GridBagConstraints constraints = new GridBagConstraints();
         constraints.anchor = GridBagConstraints.WEST;
-        constraints.insets = new Insets(7, 0, 7, 12);
+        constraints.insets = new Insets(5, 0, 5, 12);
 
         int row = 0;
         row = addRow(form, constraints, row, "Name", nameField);
@@ -98,9 +113,20 @@ public class RideDialog extends JDialog {
         row = addRow(form, constraints, row, "Ride duration (min)", dwellSpinner);
         row = addRow(form, constraints, row, "Minimum height (cm)", heightSpinner);
         row = addRow(form, constraints, row, "Fast lane", premiumBox);
-        addRow(form, constraints, row, "Status", openBox);
+        row = addRow(form, constraints, row, "Status", openBox);
+        row = addRow(form, constraints, row, "Operating hours", allDayBox);
+        row = addRow(form, constraints, row, "Opens at minute", openMinuteSpinner);
+        row = addRow(form, constraints, row, "Closes at minute", closeMinuteSpinner);
+        addRow(form, constraints, row, "", Theme.muted(
+                "0 is the moment the park opens; the default day is 600 minutes."));
 
         return form;
+    }
+
+    private void updateHoursState() {
+        boolean limited = !allDayBox.isSelected();
+        openMinuteSpinner.setEnabled(limited);
+        closeMinuteSpinner.setEnabled(limited);
     }
 
     private int addRow(JPanel form, GridBagConstraints constraints, int row, String label,
@@ -153,13 +179,17 @@ public class RideDialog extends JDialog {
         }
         String type = isThrill() ? RideDefinition.THRILL : RideDefinition.FAMILY;
         int id = existing == null ? 0 : existing.getRideId();
+        int openMinute = allDayBox.isSelected() ? 0 : (Integer) openMinuteSpinner.getValue();
+        int closeMinute = allDayBox.isSelected()
+                ? RideDefinition.FULL_DAY : (Integer) closeMinuteSpinner.getValue();
         try {
             RideDefinition definition = new RideDefinition(id, name, type,
                     (Integer) capacitySpinner.getValue(),
                     (Integer) dwellSpinner.getValue(),
                     (Integer) heightSpinner.getValue(),
                     premiumBox.isSelected() && isThrill(),
-                    openBox.isSelected());
+                    openBox.isSelected(),
+                    openMinute, closeMinute);
             if (existing == null) {
                 service.addRide(definition);
             } else {

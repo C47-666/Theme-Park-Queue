@@ -98,9 +98,10 @@ public class StatsCollector implements SimulationObserver {
     }
 
     /**
-     * Utilisation is the share of the seats a ride could have offered during the
-     * day that were actually used, so a ride that runs half empty scores low even
-     * when its queue is never empty.
+     * Utilisation is the share of the seats a ride could have offered while it
+     * was actually running that were used. A ride with a two-hour maintenance
+     * window is judged on those two hours only, not on the whole day, otherwise
+     * a scheduled closure would look like lost demand.
      */
     private void applyUtilisation() {
         for (Ride ride : park.getRides()) {
@@ -108,7 +109,12 @@ public class StatsCollector implements SimulationObserver {
             if (stats == null) {
                 continue;
             }
-            int departures = Math.max(1, config.getDayLength() / ride.getDwellMin());
+            int openMinutes = openMinutesOf(ride);
+            if (openMinutes <= 0) {
+                stats.setUtilisation(0);
+                continue;
+            }
+            int departures = Math.max(1, openMinutes / ride.getDwellMin());
             int seatsOffered = ride.getCapacity() * departures;
             // Both operands are integers, so the division has to be forced to
             // floating point; otherwise every ride shorter than a full house
@@ -116,6 +122,17 @@ public class StatsCollector implements SimulationObserver {
             double used = seatsOffered == 0 ? 0 : stats.getBoarded() / (double) seatsOffered;
             stats.setUtilisation(Math.min(1.0, used));
         }
+    }
+
+    /** Minutes the ride is scheduled to run inside the simulated day. */
+    private int openMinutesOf(Ride ride) {
+        if (!ride.isAvailableToday()) {
+            return 0;
+        }
+        int dayLength = config.getDayLength();
+        int from = Math.max(0, Math.min(dayLength, ride.getOpenMinute()));
+        int to = Math.max(0, Math.min(dayLength, ride.getCloseMinute()));
+        return Math.max(0, to - from);
     }
 
     public int getArrivals() {

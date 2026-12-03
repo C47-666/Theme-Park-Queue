@@ -68,7 +68,7 @@ public class RidesPanel extends JPanel implements Refreshable {
         header.add(hintLabel);
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 190, 120, 100, 100, 110, 100, 100);
+        Theme.setColumnWidths(table, 180, 120, 100, 100, 110, 95, 130);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
@@ -149,14 +149,17 @@ public class RidesPanel extends JPanel implements Refreshable {
         List<RideDefinition> rides = frame.getService().getParkService().listRides();
         model.setRides(rides);
         long closed = rides.stream().filter(ride -> !ride.isOpen()).count();
-        hintLabel.setText(rides.size() + " rides" + (closed == 0 ? "" : ", " + closed + " closed today"));
+        long limited = rides.stream().filter(ride -> ride.isOpen() && !ride.isOpenAllDay()).count();
+        hintLabel.setText(rides.size() + " rides"
+                + (closed == 0 ? "" : ", " + closed + " closed today")
+                + (limited == 0 ? "" : ", " + limited + " with limited hours"));
         frame.refreshStatus();
     }
 
     private static class RideTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Ride", "Type", "Capacity", "Duration", "Min height", "Fast lane", "Status"};
+                "Ride", "Type", "Capacity", "Duration", "Min height", "Fast lane", "Hours"};
 
         private final List<RideDefinition> rides = new ArrayList<>();
 
@@ -207,7 +210,13 @@ public class RidesPanel extends JPanel implements Refreshable {
                 case 5:
                     return ride.isPremium() ? "yes" : "no";
                 case 6:
-                    return ride.isOpen() ? "Open" : "Closed";
+                    if (!ride.isOpen()) {
+                        return "Closed today";
+                    }
+                    if (ride.isOpenAllDay()) {
+                        return "All day";
+                    }
+                    return ride.getOpenMinute() + "-" + ride.getCloseMinute() + " min";
                 default:
                     return ride.getName();
             }

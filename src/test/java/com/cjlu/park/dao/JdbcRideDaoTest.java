@@ -10,6 +10,7 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -81,6 +82,56 @@ public class JdbcRideDaoTest {
         assertTrue(dao.delete(saved.getRideId()));
         assertFalse(dao.findById(saved.getRideId()).isPresent());
         assertEquals(4, dao.count());
+    }
+
+    @Test
+    public void theOperatingWindowIsStoredWithTheRide() {
+        RideDefinition saved = dao.insert(RideDefinition
+                .newRide("Night Ride", RideDefinition.FAMILY, 10, 3, 0, false)
+                .withSchedule(120, 360));
+
+        RideDefinition loaded = dao.findById(saved.getRideId()).orElseThrow();
+        assertEquals(120, loaded.getOpenMinute());
+        assertEquals(360, loaded.getCloseMinute());
+
+        assertTrue(dao.update(loaded.withSchedule(0, 600)));
+        assertEquals(600, dao.findById(saved.getRideId()).orElseThrow().getCloseMinute());
+    }
+
+    /**
+     * A database created by the previous version has no operating window. The
+     * bootstrap must add the columns instead of failing or demanding a manual
+     * migration.
+     */
+    @Test
+    public void anOlderDatabaseGainsTheOperatingWindowOnStartup() throws SQLException {
+        Database old = new Database("jdbc:derby:memory:old_"
+                + UUID.randomUUID().toString().replace("-", "") + ";create=true");
+        try (java.sql.Connection connection = old.openConnection();
+             java.sql.Statement statement = connection.createStatement()) {
+            statement.executeUpdate("CREATE TABLE rides ("
+                    + " ride_id INTEGER NOT NULL GENERATED ALWAYS AS IDENTITY,"
+                    + " name VARCHAR(60) NOT NULL, ride_type VARCHAR(16) NOT NULL,"
+                    + " capacity INTEGER NOT NULL, dwell_min INTEGER NOT NULL,"
+                    + " min_height_cm INTEGER NOT NULL, premium SMALLINT NOT NULL,"
+                    + " is_open SMALLINT NOT NULL,"
+                    + " CONSTRAINT pk_rides PRIMARY KEY (ride_id),"
+                    + " CONSTRAINT uq_rides_name UNIQUE (name))");
+            statement.executeUpdate("INSERT INTO rides (name, ride_type, capacity, dwell_min,"
+                    + " min_height_cm, premium, is_open) VALUES"
+                    + " ('Legacy Ride', 'FAMILY', 10, 3, 0, 0, 1)");
+        }
+        try {
+            JdbcRideDao legacyDao = new JdbcRideDao(old);
+            new SchemaBootstrap(old, legacyDao).ensureSchema();
+
+            RideDefinition migrated = legacyDao.findByName("Legacy Ride").orElseThrow();
+            assertEquals(0, migrated.getOpenMinute());
+            assertEquals(RideDefinition.FULL_DAY, migrated.getCloseMinute());
+            assertEquals("an existing park must not be seeded twice", 1, legacyDao.count());
+        } finally {
+            old.shutdown();
+        }
     }
 
     @Test(expected = DatabaseException.class)

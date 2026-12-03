@@ -116,7 +116,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 200, 80, 90, 90, 90, 90, 90, 100);
+        Theme.setColumnWidths(table, 180, 85, 75, 85, 85, 85, 85, 85, 95);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
         return card;
@@ -297,8 +297,8 @@ public class LiveRunPanel extends JPanel implements Refreshable {
     private static class RideTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Ride", "Queue", "Est. wait", "On board", "Boarded", "Avg wait", "Max wait",
-                "Seats filled"};
+                "Ride", "Status", "Queue", "Est. wait", "On board", "Boarded", "Avg wait",
+                "Max wait", "Seats filled"};
 
         private SimulationEngine engine;
 
@@ -325,13 +325,13 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         @Override
         public Class<?> getColumnClass(int columnIndex) {
             switch (columnIndex) {
-                case 1:
                 case 2:
                 case 3:
                 case 4:
-                case 6:
-                    return Integer.class;
                 case 5:
+                case 7:
+                    return Integer.class;
+                case 6:
                     return Double.class;
                 default:
                     return String.class;
@@ -344,18 +344,20 @@ public class LiveRunPanel extends JPanel implements Refreshable {
             RideStats stats = engine.getStats().getPerRide().get(ride.getName());
             switch (columnIndex) {
                 case 1:
-                    return ride.getQueue().size();
+                    return ride.isOpen() ? "Running" : "Closed";
                 case 2:
-                    return ride.estimatedWait();
+                    return ride.getQueue().size();
                 case 3:
-                    return ride.getOnBoard().size();
+                    return ride.estimatedWait();
                 case 4:
-                    return stats == null ? 0 : stats.getBoarded();
+                    return ride.getOnBoard().size();
                 case 5:
-                    return stats == null ? 0.0 : stats.getAverageWait();
+                    return stats == null ? 0 : stats.getBoarded();
                 case 6:
-                    return stats == null ? 0 : stats.getMaxWait();
+                    return stats == null ? 0.0 : stats.getAverageWait();
                 case 7:
+                    return stats == null ? 0 : stats.getMaxWait();
+                case 8:
                     return stats == null ? "-" : String.format("%.0f%%",
                             stats.getUtilisation() * 100);
                 default:

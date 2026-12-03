@@ -17,6 +17,9 @@ public abstract class Ride {
     private final int minHeightCm;
 
     private boolean open = true;
+    private boolean availableToday = true;
+    private int openMinute;
+    private int closeMinute = Integer.MAX_VALUE;
     private int remainingDwell;
     private final List<Visitor> queue = new ArrayList<>();
     private final List<Visitor> onBoard = new ArrayList<>();
@@ -54,8 +57,46 @@ public abstract class Ride {
         return open;
     }
 
+    /** Called by the engine once a minute to open or close the ride. */
     public void setOpen(boolean open) {
         this.open = open;
+    }
+
+    /** True when the ride is scheduled to run at all today. */
+    public boolean isAvailableToday() {
+        return availableToday;
+    }
+
+    public void setAvailableToday(boolean availableToday) {
+        this.availableToday = availableToday;
+    }
+
+    public int getOpenMinute() {
+        return openMinute;
+    }
+
+    public int getCloseMinute() {
+        return closeMinute;
+    }
+
+    /**
+     * Sets the daily operating window, in minutes from the moment the park
+     * opens. A window of 0 to the end of the day means the ride never closes.
+     */
+    public void setSchedule(int openMinute, int closeMinute) {
+        if (openMinute < 0) {
+            throw new IllegalArgumentException("a ride cannot open before the park does");
+        }
+        if (closeMinute <= openMinute) {
+            throw new IllegalArgumentException("a ride must close after it opens");
+        }
+        this.openMinute = openMinute;
+        this.closeMinute = closeMinute;
+    }
+
+    /** True when the ride is scheduled to be running at that minute of the day. */
+    public boolean isWithinSchedule(int minute) {
+        return availableToday && minute >= openMinute && minute < closeMinute;
     }
 
     public int getRemainingDwell() {

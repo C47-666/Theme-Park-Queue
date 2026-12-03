@@ -126,6 +126,11 @@ public class SimulationEngine {
     private void tickOneMinute() {
         int now = clock.now();
 
+        // 0. The daily schedule decides which rides are running this minute.
+        for (Ride ride : park.getRides()) {
+            ride.setOpen(ride.isWithinSchedule(now));
+        }
+
         // 1. New guests enter the park (FR-7).
         spawnVisitors(now);
 

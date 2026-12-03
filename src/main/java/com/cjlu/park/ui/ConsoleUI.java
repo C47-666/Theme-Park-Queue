@@ -117,7 +117,7 @@ public class ConsoleUI {
             Ride ride = rides.get(i);
             System.out.printf("  %d) %-14s capacity=%-3d dwell=%-2d minHeight=%-4d %s%s%n",
                     i + 1, ride.getName(), ride.getCapacity(), ride.getDwellMin(),
-                    ride.getMinHeightCm(), ride.isOpen() ? "open" : "CLOSED",
+                    ride.getMinHeightCm(), ride.isAvailableToday() ? "open" : "CLOSED",
                     ride.isPremium() ? " (premium)" : "");
         }
         System.out.println("  0) back");
@@ -130,10 +130,10 @@ public class ConsoleUI {
                     + "; choose between 1 and " + rides.size());
         }
         Ride ride = rides.get(index - 1);
-        ride.setOpen(!ride.isOpen());
+        ride.setAvailableToday(!ride.isAvailableToday());
         invalidateRun();
         System.out.println(" " + ride.getName() + " is now "
-                + (ride.isOpen() ? "open." : "closed for maintenance (FR-1)."));
+                + (ride.isAvailableToday() ? "open." : "closed for maintenance (FR-1)."));
     }
 
     private void configureArrival() {

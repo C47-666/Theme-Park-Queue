@@ -24,6 +24,8 @@ public final class RideFactory {
             ride = new FamilyRide(definition.getName(), definition.getCapacity(),
                     definition.getDwellMin(), definition.getMinHeightCm());
         }
+        ride.setAvailableToday(definition.isOpen());
+        ride.setSchedule(definition.getOpenMinute(), definition.getCloseMinute());
         ride.setOpen(definition.isOpen());
         return ride;
     }
