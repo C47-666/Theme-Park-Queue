@@ -6,6 +6,7 @@ import com.cjlu.park.service.SimulationService;
 import com.cjlu.park.ui.ConsoleUI;
 
 import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
 import javax.swing.UIManager;
 
 /**
@@ -32,7 +33,13 @@ public final class Main {
         } catch (Exception ignored) {
             // The cross-platform look and feel is a usable fallback.
         }
-        SimulationService service = new SimulationService(Database.getDefault());
-        new MainFrame(service).setVisible(true);
+        try {
+            SimulationService service = new SimulationService(Database.getDefault());
+            new MainFrame(service).setVisible(true);
+        } catch (RuntimeException e) {
+            JOptionPane.showMessageDialog(null,
+                    "The application could not start: " + e.getMessage(),
+                    "Theme Park Queue", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

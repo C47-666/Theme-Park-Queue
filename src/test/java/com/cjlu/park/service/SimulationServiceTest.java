@@ -68,6 +68,24 @@ public class SimulationServiceTest {
     }
 
     @Test
+    public void allThreePoliciesCanBeRunWithTheSameCrowd() {
+        java.util.List<String> ids = service.runAllPolicies(config(23L),
+                PolicyFactory.UNIFORM, 2);
+
+        assertEquals(3, ids.size());
+        assertEquals(3, service.runCount());
+        assertEquals("different run ids", 3, new java.util.HashSet<>(ids).size());
+
+        long arrivals = (long) service.findRun(ids.get(0)).orElseThrow().stat("arrivals");
+        for (String id : ids) {
+            RunRecord run = service.findRun(id).orElseThrow();
+            assertEquals("same seed means the same crowd", arrivals,
+                    (long) run.stat("arrivals"));
+            assertEquals(4, run.getRideStats().size());
+        }
+    }
+
+    @Test
     public void deletingARunRemovesItFromTheHistory() {
         RunRecord saved = service.runAndSave(config(13L), PolicyFactory.FIFO, 2,
                 PolicyFactory.UNIFORM);

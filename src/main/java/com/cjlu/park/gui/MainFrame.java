@@ -2,6 +2,7 @@ package com.cjlu.park.gui;
 
 import com.cjlu.park.engine.SimulationEngine;
 import com.cjlu.park.gui.components.NavButton;
+import com.cjlu.park.model.RunSummary;
 import com.cjlu.park.persist.RunRecord;
 import com.cjlu.park.service.SimulationService;
 
@@ -17,6 +18,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -178,10 +180,23 @@ public class MainFrame extends JFrame {
         show(RESULTS);
     }
 
-    /** Called by the history and result screens to jump into a comparison. */
+    /**
+     * Called by the history and result screens to jump into a comparison. A
+     * single run coming from the result screen is paired with the newest other
+     * run, so "compare this run" never ends on a dead-end screen.
+     */
     public void showComparison(List<String> runIds) {
+        List<String> ids = new ArrayList<>(runIds);
+        if (ids.size() == 1) {
+            for (RunSummary run : service.history()) {
+                if (!run.getRunId().equals(ids.get(0))) {
+                    ids.add(run.getRunId());
+                    break;
+                }
+            }
+        }
         show(COMPARE);
-        comparePanel.preselect(runIds);
+        comparePanel.preselect(ids);
     }
 
     public void shutdown() {

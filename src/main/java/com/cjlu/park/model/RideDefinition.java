@@ -27,6 +27,9 @@ public class RideDefinition {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("a ride needs a name");
         }
+        if (name.trim().length() > 60) {
+            throw new IllegalArgumentException("a ride name must be 60 characters or fewer");
+        }
         if (!THRILL.equals(type) && !FAMILY.equals(type)) {
             throw new IllegalArgumentException("unknown ride type: " + type);
         }

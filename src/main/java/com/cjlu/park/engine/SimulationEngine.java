@@ -16,6 +16,7 @@ import com.cjlu.park.policy.QueuePolicy;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +30,7 @@ public class SimulationEngine {
 
     private static final DateTimeFormatter RUN_ID_FORMAT =
             DateTimeFormatter.ofPattern("MMdd-HHmmss-SSS");
+    private static final AtomicInteger RUN_SEQUENCE = new AtomicInteger();
 
     private final SimulationClock clock;
     private final Park park;
@@ -263,7 +265,8 @@ public class SimulationEngine {
 
     /** A short key that is unique per run; policy, arrival and seed travel with the record. */
     private String nextRunId() {
-        return "R" + LocalDateTime.now().format(RUN_ID_FORMAT);
+        return "R" + LocalDateTime.now().format(RUN_ID_FORMAT)
+                + "-" + String.format("%02d", RUN_SEQUENCE.incrementAndGet() % 100);
     }
 
     /** Convenience used by the console interface when listing queues. */

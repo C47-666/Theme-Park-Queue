@@ -12,6 +12,7 @@ import com.cjlu.park.persist.RunRecord;
 import com.cjlu.park.policy.ArrivalStrategy;
 import com.cjlu.park.policy.QueuePolicy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -57,6 +58,20 @@ public class SimulationService {
         RunRecord record = engine.runDay();
         runDao.save(record);
         return record;
+    }
+
+    /**
+     * Runs the same day under every queue policy and stores all three results.
+     * This is the comparison an operations planner asked for when they chose
+     * the topic: same crowd, same seed, different rule, directly comparable.
+     */
+    public List<String> runAllPolicies(RunConfig config, String arrivalLabel,
+                                       int fastPassPerRegular) {
+        List<String> runIds = new ArrayList<>();
+        for (String policy : PolicyFactory.queuePolicyLabels()) {
+            runIds.add(runAndSave(config, policy, fastPassPerRegular, arrivalLabel).getRunId());
+        }
+        return runIds;
     }
 
     public void save(RunRecord record) {
