@@ -1,8 +1,13 @@
 package com.cjlu.park.gui;
 
 import com.cjlu.park.gui.components.FlatButton;
+import com.cjlu.park.gui.components.LineChart;
+import com.cjlu.park.gui.components.MetricBars;
+import com.cjlu.park.gui.components.PolicyCard;
 import com.cjlu.park.gui.components.RoundedPanel;
 import com.cjlu.park.model.RunSummary;
+import com.cjlu.park.model.TimeBucket;
+import com.cjlu.park.persist.RunRecord;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -10,7 +15,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -23,48 +27,47 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Puts several saved runs side by side. The bar chart answers "which policy
- * keeps guests waiting least" at a glance, and the table below gives the exact
- * figures the decision is based on.
+ * Side-by-side comparison of saved runs: one card per policy, an hourly line
+ * chart, a metric bar chart, a figures table and a plain-language recommendation.
  */
 public class ComparePanel extends JPanel implements Refreshable {
 
-    private final MainFrame frame;
+    private static final Color[] PALETTE = {
+            Theme.CYAN, Theme.VIOLET, new Color(0x4A9EFF),
+            Theme.SUCCESS, new Color(0xFF6B8A)};
 
+    private final MainFrame frame;
     private final RunTableModel availableModel = new RunTableModel(
             RunTableModel.Column.RUN_ID,
             RunTableModel.Column.FINISHED,
             RunTableModel.Column.POLICY,
             RunTableModel.Column.ARRIVAL,
-            RunTableModel.Column.ARRIVALS,
-            RunTableModel.Column.AVERAGE_WAIT,
-            RunTableModel.Column.MAX_WAIT);
+            RunTableModel.Column.AVERAGE_WAIT);
     private final JTable availableTable = new JTable(availableModel);
 
-    private final RunTableModel comparisonModel = new RunTableModel(
-            RunTableModel.Column.RUN_ID,
+    private final RunTableModel detailModel = new RunTableModel(
             RunTableModel.Column.POLICY,
-            RunTableModel.Column.ARRIVALS,
+            RunTableModel.Column.RUN_ID,
             RunTableModel.Column.AVERAGE_WAIT,
             RunTableModel.Column.MAX_WAIT,
-            RunTableModel.Column.RIDES,
-            RunTableModel.Column.RIDES_PER_GUEST,
+            RunTableModel.Column.ARRIVALS,
             RunTableModel.Column.LEFT_WITHOUT);
-    private final JTable comparisonTable = new JTable(comparisonModel);
+    private final JTable detailTable = new JTable(detailModel);
 
-    private final JLabel summaryLabel = new JLabel(" ");
-    private final BarChart bars = new BarChart();
-    private String bestRunId;
+    private final JPanel policyRow = new JPanel(new java.awt.GridLayout(1, 3, 14, 0));
+    private final LineChart lines = new LineChart();
+    private final MetricBars metrics = new MetricBars();
+    private final JLabel recommendation = new JLabel(" ");
+    private final JLabel selectionHint = Theme.muted("Select at least two runs");
 
     public ComparePanel(MainFrame frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(0, 16));
+        setLayout(new BorderLayout(0, 12));
         setOpaque(false);
-        setBorder(new EmptyBorder(28, 30, 24, 30));
+        setBorder(new EmptyBorder(20, 24, 16, 24));
 
         add(buildHeader(), BorderLayout.NORTH);
-        add(buildSelectionCard(), BorderLayout.CENTER);
-        add(buildResultCard(), BorderLayout.SOUTH);
+        add(buildBody(), BorderLayout.CENTER);
     }
 
     private JPanel buildHeader() {
@@ -72,73 +75,97 @@ public class ComparePanel extends JPanel implements Refreshable {
         header.setOpaque(false);
         header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
 
-        JLabel title = Theme.heading("Compare runs");
+        JLabel title = Theme.heading("Compare Runs");
         title.setAlignmentX(LEFT_ALIGNMENT);
         JLabel subtitle = Theme.muted(
-                "Select two or more recorded runs to see which queue policy served guests best.");
+                "Evaluate queue policies by average wait, abandonment, seat utilization and peak load.");
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
 
         header.add(title);
-        header.add(Box.createVerticalStrut(6));
+        header.add(Box.createVerticalStrut(4));
         header.add(subtitle);
-        header.add(Box.createVerticalStrut(14));
         return header;
     }
 
-    private JPanel buildSelectionCard() {
-        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12));
-        card.setBorder(new EmptyBorder(16, 18, 16, 18));
-        card.setPreferredSize(new Dimension(10, 236));
+    private JPanel buildBody() {
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
 
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        top.add(Theme.subheading("Recorded runs"), BorderLayout.WEST);
+        policyRow.setOpaque(false);
+        policyRow.setPreferredSize(new Dimension(0, 124));
+        body.add(policyRow, BorderLayout.NORTH);
 
-        FlatButton compare = new FlatButton("Compare selected", FlatButton.Kind.PRIMARY);
-        compare.addActionListener(event -> compareSelected());
-        FlatButton clear = new FlatButton("Clear", FlatButton.Kind.SECONDARY);
-        clear.addActionListener(event -> availableTable.clearSelection());
+        JPanel charts = new JPanel(new BorderLayout(14, 0));
+        charts.setOpaque(false);
+        charts.setPreferredSize(new Dimension(0, 244));
+        RoundedPanel lineCard = chartCard("Hourly average wait", lines);
+        RoundedPanel metricCard = chartCard("Key metrics comparison", metrics);
+        metricCard.setPreferredSize(new Dimension(320, 0));
+        charts.add(lineCard, BorderLayout.CENTER);
+        charts.add(metricCard, BorderLayout.EAST);
+        body.add(charts, BorderLayout.CENTER);
 
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        buttons.setOpaque(false);
-        buttons.add(clear);
-        buttons.add(compare);
-        top.add(buttons, BorderLayout.EAST);
+        JPanel lower = new JPanel(new BorderLayout(14, 0));
+        lower.setOpaque(false);
+        lower.setPreferredSize(new Dimension(0, 214));
+        lower.add(buildDetailCard(), BorderLayout.CENTER);
 
-        Theme.styleTable(availableTable);
-        Theme.setColumnWidths(availableTable, 180, 150, 180, 100, 80, 90, 90);
-        card.add(top, BorderLayout.NORTH);
-        card.add(Theme.scroll(availableTable), BorderLayout.CENTER);
+        RoundedPanel tip = new RoundedPanel(new BorderLayout(0, 10));
+        tip.setBorder(new EmptyBorder(16, 18, 16, 18));
+        tip.setPreferredSize(new Dimension(320, 0));
+        tip.add(Theme.subheading("Recommendation"), BorderLayout.NORTH);
+        recommendation.setFont(Theme.regular(12));
+        recommendation.setForeground(Theme.TEXT);
+        recommendation.setVerticalAlignment(JLabel.TOP);
+        tip.add(recommendation, BorderLayout.CENTER);
+        lower.add(tip, BorderLayout.EAST);
+        body.add(lower, BorderLayout.SOUTH);
+        return body;
+    }
+
+    private RoundedPanel chartCard(String title, java.awt.Component chart) {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 8));
+        card.setBorder(new EmptyBorder(12, 16, 12, 16));
+        card.add(Theme.subheading(title), BorderLayout.NORTH);
+        card.add(chart, BorderLayout.CENTER);
         return card;
     }
 
-    private JPanel buildResultCard() {
-        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 10));
-        card.setBorder(new EmptyBorder(16, 18, 16, 18));
-        card.setPreferredSize(new Dimension(10, 300));
+    private JPanel buildDetailCard() {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 8));
+        card.setBorder(new EmptyBorder(12, 16, 12, 16));
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(Theme.subheading("Average waiting time per run"), BorderLayout.WEST);
-        summaryLabel.setFont(Theme.bold(12));
-        summaryLabel.setForeground(Theme.PRIMARY);
-        top.add(summaryLabel, BorderLayout.SOUTH);
+        top.add(Theme.subheading("Run comparison"), BorderLayout.WEST);
+        selectionHint.setBorder(new EmptyBorder(2, 10, 0, 0));
+        top.add(selectionHint, BorderLayout.CENTER);
 
-        bars.setPreferredSize(new Dimension(10, 96));
-
-        Theme.styleTable(comparisonTable);
-        Theme.setColumnWidths(comparisonTable, 180, 180, 90, 90, 90, 80, 100, 140);
-        comparisonTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-        comparisonTable.setDefaultRenderer(Double.class, new BestValueRenderer());
-
-        JPanel body = new JPanel(new BorderLayout(0, 10));
-        body.setOpaque(false);
-        body.add(bars, BorderLayout.NORTH);
-        body.add(Theme.scroll(comparisonTable), BorderLayout.CENTER);
-
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setOpaque(false);
+        FlatButton clear = new FlatButton("Clear", FlatButton.Kind.SECONDARY);
+        clear.addActionListener(event -> availableTable.clearSelection());
+        FlatButton compare = new FlatButton("Compare selected", FlatButton.Kind.PRIMARY);
+        compare.addActionListener(event -> compareSelected());
+        buttons.add(clear);
+        buttons.add(compare);
+        top.add(buttons, BorderLayout.EAST);
         card.add(top, BorderLayout.NORTH);
-        card.add(body, BorderLayout.CENTER);
-        return card;
+
+        Theme.styleTable(availableTable);
+        Theme.setColumnWidths(availableTable, 210, 150, 150, 110, 90);
+        card.add(Theme.scroll(availableTable), BorderLayout.CENTER);
+
+        // The detail table is populated after comparison; it sits below the
+        // selector in a split pane so both tables stay reachable.
+        JPanel holder = new JPanel(new BorderLayout(0, 8));
+        holder.setOpaque(false);
+        holder.add(card, BorderLayout.CENTER);
+        Theme.styleTable(detailTable);
+        Theme.setColumnWidths(detailTable, 150, 190, 100, 95, 105, 110);
+        detailTable.setPreferredScrollableViewportSize(new Dimension(0, 96));
+        holder.add(Theme.scroll(detailTable), BorderLayout.SOUTH);
+        return holder;
     }
 
     private void compareSelected() {
@@ -151,6 +178,28 @@ public class ComparePanel extends JPanel implements Refreshable {
                     "Select at least two runs (hold Command or Shift to select several).");
             return;
         }
+        render(selected);
+    }
+
+    /** Rebuilds every visual from the selected runs, one best run per policy. */
+    private void render(List<RunSummary> chosen) {
+        java.util.Map<String, RunSummary> byPolicy = new java.util.LinkedHashMap<>();
+        for (RunSummary run : chosen) {
+            RunSummary current = byPolicy.get(run.getPolicyName());
+            if (current == null) {
+                byPolicy.put(run.getPolicyName(), run);
+                continue;
+            }
+            // Runs saved before hourly metrics existed have no curve. Prefer a
+            // run that can actually be plotted, then the shorter average wait.
+            boolean fresh = hasHourly(run.getRunId());
+            boolean currentFresh = hasHourly(current.getRunId());
+            if ((fresh && !currentFresh)
+                    || (fresh == currentFresh && run.getAverageWait() < current.getAverageWait())) {
+                byPolicy.put(run.getPolicyName(), run);
+            }
+        }
+        List<RunSummary> selected = new ArrayList<>(byPolicy.values());
         RunSummary best = selected.get(0);
         RunSummary worst = selected.get(0);
         for (RunSummary run : selected) {
@@ -161,39 +210,97 @@ public class ComparePanel extends JPanel implements Refreshable {
                 worst = run;
             }
         }
-        bestRunId = best.getRunId();
-        comparisonModel.setRuns(selected);
-        bars.setRuns(selected);
 
-        double saved = worst.getAverageWait() - best.getAverageWait();
-        summaryLabel.setText(String.format(
-                "Lowest average wait: %s (%s) at %.1f min - %.1f min better than %s.",
-                best.getRunId(), best.getPolicyName(), best.getAverageWait(), saved,
-                worst.getRunId()));
+        policyRow.removeAll();
+        for (int i = 0; i < selected.size() && i < PALETTE.length; i++) {
+            RunSummary run = selected.get(i);
+            policyRow.add(new PolicyCard(shorten(run.getPolicyName()),
+                    String.format("%.1f min", run.getAverageWait()),
+                    String.format("%.1f%%", abandonRate(run)),
+                    String.format("%.0f%%", seatUse(run)),
+                    peakHour(run.getRunId()), PALETTE[i], run == best));
+        }
+        policyRow.revalidate();
+        policyRow.repaint();
+
+        List<LineChart.Series> series = new ArrayList<>();
+        List<MetricBars.Item> bars = new ArrayList<>();
+        for (int i = 0; i < selected.size() && i < PALETTE.length; i++) {
+            RunSummary run = selected.get(i);
+            series.add(new LineChart.Series(shorten(run.getPolicyName()), PALETTE[i],
+                    hourly(run.getRunId())));
+            bars.add(new MetricBars.Item(shorten(run.getPolicyName()), PALETTE[i],
+                    run.getAverageWait(), abandonRate(run), seatUse(run)));
+        }
+        lines.setSeries(series);
+        metrics.setItems(bars);
+
+        detailModel.setRuns(selected);
+        selectionHint.setText("   " + selected.size() + " runs compared");
+        recommendation.setText(String.format(
+                "<html><body style='color:#EAF0FF'>%s has the lowest average wait (%.1f min) "
+                        + "and %.0f%% seat use, %.1f min better than %s. "
+                        + "Choose it when guests care most about short queues.</body></html>",
+                shorten(best.getPolicyName()), best.getAverageWait(), seatUse(best),
+                worst.getAverageWait() - best.getAverageWait(),
+                shorten(worst.getPolicyName())));
     }
 
-    /**
-     * Draws the average waiting time of the winning run in green and bold, so the
-     * decision the table supports is visible without reading every number.
-     */
-    private class BestValueRenderer extends javax.swing.table.DefaultTableCellRenderer {
-        @Override
-        public java.awt.Component getTableCellRendererComponent(JTable source, Object value,
-                                                                boolean selected, boolean focused,
-                                                                int row, int column) {
-            Object shown = value instanceof Double ? String.format("%.1f", (Double) value) : value;
-            super.getTableCellRendererComponent(source, shown, selected, focused, row, column);
-            setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-            setBackground(Theme.rowBackground(source, row, selected));
-            setBorder(new EmptyBorder(0, 10, 0, 14));
+    private boolean hasHourly(String runId) {
+        RunRecord record = frame.getService().findRun(runId).orElse(null);
+        return record != null && !record.getIntervals().isEmpty();
+    }
 
-            int modelRow = source.convertRowIndexToModel(row);
-            boolean isBest = modelRow >= 0 && modelRow < comparisonModel.getRowCount()
-                    && comparisonModel.getRun(modelRow).getRunId().equals(bestRunId);
-            setForeground(isBest ? Theme.SUCCESS : Theme.TEXT);
-            setFont(isBest ? Theme.bold(13) : Theme.regular(13));
-            return this;
+    private List<Double> hourly(String runId) {
+        List<Double> values = new ArrayList<>();
+        RunRecord record = frame.getService().findRun(runId).orElse(null);
+        if (record != null) {
+            for (TimeBucket bucket : record.getIntervals()) {
+                values.add(bucket.getAverageWait());
+            }
         }
+        return values;
+    }
+
+    private double abandonRate(RunSummary run) {
+        if (run.getArrivals() == 0) {
+            return 0;
+        }
+        return run.getLeftWithoutRiding() * 100.0 / run.getArrivals();
+    }
+
+    private double seatUse(RunSummary run) {
+        RunRecord record = frame.getService().findRun(run.getRunId()).orElse(null);
+        if (record == null || record.getRideStats().isEmpty()) {
+            return 0;
+        }
+        double total = 0;
+        for (com.cjlu.park.model.RideStats stats : record.getRideStats().values()) {
+            total += stats.getUtilisation();
+        }
+        return total / record.getRideStats().size() * 100;
+    }
+
+    private String peakHour(String runId) {
+        RunRecord record = frame.getService().findRun(runId).orElse(null);
+        if (record == null) {
+            return "-";
+        }
+        TimeBucket peak = null;
+        for (TimeBucket bucket : record.getIntervals()) {
+            if (bucket.getWaitSamples() > 0
+                    && (peak == null || bucket.getAverageWait() > peak.getAverageWait())) {
+                peak = bucket;
+            }
+        }
+        return peak == null ? "-" : String.format("%02d:00-%02d:00",
+                9 + peak.getIndex(), 10 + peak.getIndex());
+    }
+
+    private static String shorten(String policy) {
+        return policy.replace("First come, first served", "FIFO")
+                .replace("FastPass ratio", "Fast Pass")
+                .replace("VIP first", "VIP first");
     }
 
     /** Selects the given runs and compares them; used when arriving from another screen. */
@@ -208,90 +315,19 @@ public class ComparePanel extends JPanel implements Refreshable {
             }
         }
         if (chosen.size() >= 2) {
-            compareSelected();
-        } else if (chosen.size() == 1) {
-            Dialogs.info(this, "Compare runs",
-                    "Run " + chosen.get(0).getRunId()
-                            + " is selected. Select one more run to compare it with.");
+            render(chosen);
+        } else {
+            selectionHint.setText("   Select one more run to compare");
         }
     }
 
     @Override
     public void onShow() {
         availableModel.setRuns(frame.getService().history());
-        comparisonModel.setRuns(List.of());
-        bars.setRuns(List.of());
-        summaryLabel.setText(" ");
-    }
-
-    /** Simple horizontal bars: one row per run, scaled to the longest wait. */
-    private static class BarChart extends JPanel {
-
-        private static final Color[] PALETTE = {
-                Theme.CYAN, Theme.VIOLET, new Color(0x4A9EFF),
-                new Color(0x34D399), new Color(0xFF6B8A)};
-
-        private List<RunSummary> runs = List.of();
-
-        BarChart() {
-            setOpaque(false);
-        }
-
-        void setRuns(List<RunSummary> runs) {
-            this.runs = new ArrayList<>(runs);
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setFont(Theme.regular(12));
-
-            if (runs.isEmpty()) {
-                g2.setColor(Theme.MUTED);
-                g2.drawString("Choose at least two runs to draw the comparison.", 2,
-                        getHeight() / 2);
-                g2.dispose();
-                return;
-            }
-
-            int labelWidth = 150;
-            int valueWidth = 60;
-            int barSpace = Math.max(10, getWidth() - labelWidth - valueWidth - 8);
-            int rowHeight = Math.max(16, Math.min(24, (getHeight() - 8) / runs.size()));
-            double max = 1;
-            for (RunSummary run : runs) {
-                max = Math.max(max, run.getAverageWait());
-            }
-
-            FontMetrics metrics = g2.getFontMetrics();
-            int index = 0;
-            for (RunSummary run : runs) {
-                int y = 4 + index * rowHeight;
-                g2.setColor(Theme.MUTED);
-                g2.drawString(run.getRunId(), 2, y + metrics.getAscent() - 2);
-
-                int barWidth = (int) Math.round(barSpace * (run.getAverageWait() / max));
-                Color color = PALETTE[index % PALETTE.length];
-                g2.setPaint(new java.awt.GradientPaint(0, y,
-                        new Color(Math.min(255, color.getRed() + 35),
-                                Math.min(255, color.getGreen() + 35),
-                                Math.min(255, color.getBlue() + 35)),
-                        0, y + rowHeight - 8, color));
-                g2.fillRoundRect(labelWidth, y + 2, Math.max(2, barWidth), rowHeight - 8, 6, 6);
-
-                g2.setColor(Theme.TEXT);
-                g2.setFont(Theme.bold(12));
-                g2.drawString(String.format("%.1f", run.getAverageWait()),
-                        labelWidth + barWidth + 6, y + metrics.getAscent() - 2);
-                g2.setFont(Theme.regular(12));
-                index++;
-            }
-            g2.setColor(Theme.GRID);
-            g2.setStroke(new BasicStroke(1f));
-            g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
-            g2.dispose();
-        }
+        detailModel.setRuns(List.of());
+        lines.setSeries(List.of());
+        metrics.setItems(List.of());
+        selectionHint.setText("Select at least two runs below, then press Compare selected");
+        recommendation.setText("Select two or more runs to see a recommendation.");
     }
 }
