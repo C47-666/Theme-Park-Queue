@@ -1,6 +1,7 @@
 package com.cjlu.park.gui;
 
 import com.cjlu.park.engine.SimulationEngine;
+import com.cjlu.park.gui.components.BrandMark;
 import com.cjlu.park.gui.components.GlowPanel;
 import com.cjlu.park.gui.components.NavButton;
 import com.cjlu.park.model.RunSummary;
@@ -98,6 +99,11 @@ public class MainFrame extends JFrame {
         brand.setOpaque(false);
         brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
         brand.setBorder(BorderFactory.createEmptyBorder(26, 22, 22, 22));
+
+        BrandMark mark = new BrandMark();
+        mark.setAlignmentX(LEFT_ALIGNMENT);
+        brand.add(mark);
+        brand.add(Box.createVerticalStrut(12));
 
         JLabel name = new JLabel("Theme Park Queue");
         name.setFont(Theme.bold(17));

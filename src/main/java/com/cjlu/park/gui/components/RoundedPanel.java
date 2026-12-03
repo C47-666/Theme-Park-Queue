@@ -48,11 +48,11 @@ public class RoundedPanel extends JPanel {
 
         RoundRectangle2D shape = new RoundRectangle2D.Float(0, 0,
                 getWidth() - 2, getHeight() - 3, radius, radius);
-        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 210),
-                0, getHeight(), new Color(0xE8, 0xF2, 0xFF, 180)));
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 158),
+                0, getHeight(), new Color(0xE8, 0xF2, 0xFF, 125)));
         g2.fill(shape);
 
-        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 150),
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 120),
                 0, getHeight(), new Color(255, 255, 255, 15)));
         g2.fill(shape);
 

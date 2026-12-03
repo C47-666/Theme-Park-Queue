@@ -1,21 +1,36 @@
 package com.cjlu.park.gui;
 
+import com.cjlu.park.gui.components.Transition;
+
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.MouseInputAdapter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.MouseEvent;
 
 /**
  * One palette for the whole application: pale blue sky, frosted white panels,
  * a confident blue accent and dark navy text. Everything is defined here so the
- * seven screens stay visually consistent.
+ * seven screens stay visually consistent, including the small hover and focus
+ * behaviours shared by tables and form controls.
  */
 public final class Theme {
 
@@ -41,6 +56,7 @@ public final class Theme {
     public static final Color TRACK = new Color(0xC5D8F0);
 
     private static final String FAMILY = "Helvetica Neue";
+    private static final String HOVER_ROW = "theme.hoverRow";
 
     private Theme() {
     }
@@ -87,18 +103,18 @@ public final class Theme {
     }
 
     /** Consistent look for text fields, spinners and combo boxes. */
-    public static void styleInput(javax.swing.JComponent field) {
+    public static void styleInput(JComponent field) {
         field.setFont(regular(13));
         field.setBackground(Color.WHITE);
         field.setForeground(TEXT);
         field.setOpaque(true);
         field.setPreferredSize(new java.awt.Dimension(230, 32));
-        if (field instanceof javax.swing.JTextField
+
+        boolean editable = field instanceof javax.swing.JTextField
                 || field instanceof javax.swing.JComboBox<?>
-                || field instanceof javax.swing.JSpinner) {
-            field.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                    javax.swing.BorderFactory.createLineBorder(new Color(0xB9CDE8)),
-                    new EmptyBorder(4, 8, 4, 8)));
+                || field instanceof javax.swing.JSpinner;
+        if (editable) {
+            field.setBorder(focusBorder(field));
         }
 
         // Metal still paints the editor of a spinner light grey unless its text
@@ -135,6 +151,57 @@ public final class Theme {
         }
     }
 
+    /**
+     * A thin border that lights up when the control has the keyboard focus.
+     * The transition keeps it from snapping on and off.
+     */
+    private static Border focusBorder(JComponent field) {
+        Transition focus = new Transition(field, value -> field.repaint());
+        field.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent event) {
+                focus.to(1f);
+            }
+
+            @Override
+            public void focusLost(FocusEvent event) {
+                focus.to(0f);
+            }
+        });
+        return new Border() {
+            @Override
+            public Insets getBorderInsets(Component component) {
+                return new Insets(5, 9, 5, 9);
+            }
+
+            @Override
+            public boolean isBorderOpaque() {
+                return false;
+            }
+
+            @Override
+            public void paintBorder(Component component, Graphics g,
+                                    int x, int y, int width, int height) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(0xB9, 0xCD, 0xE8));
+                g2.drawRoundRect(x, y, width - 1, height - 1, 8, 8);
+
+                float f = focus.value();
+                if (f > 0f) {
+                    g2.setColor(new Color(0x6E, 0xA8, 0xE8, (int) (45 * f)));
+                    g2.setStroke(new BasicStroke(4f));
+                    g2.drawRoundRect(x - 1, y - 1, width + 1, height + 1, 9, 9);
+                    g2.setColor(new Color(0x2B, 0x6E, 0xBD, (int) (170 * f)));
+                    g2.setStroke(new BasicStroke(1.5f));
+                    g2.drawRoundRect(x - 1, y - 1, width + 1, height + 1, 9, 9);
+                }
+                g2.dispose();
+            }
+        };
+    }
+
     /** Preferred widths for the columns, in table order. */
     public static void setColumnWidths(JTable table, int... widths) {
         for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
@@ -156,6 +223,7 @@ public final class Theme {
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.setFillsViewportHeight(true);
         table.setAutoCreateRowSorter(true);
+        installRowHover(table);
 
         JTableHeader header = table.getTableHeader();
         header.setFont(bold(12));
@@ -182,6 +250,51 @@ public final class Theme {
         table.setDefaultRenderer(Integer.class, numberRenderer(false));
     }
 
+    /**
+     * Tracks the row under the pointer so every renderer can tint it. The value
+     * lives on the table itself, which keeps the renderers static and reusable.
+     */
+    private static void installRowHover(JTable table) {
+        table.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        table.addMouseMotionListener(new MouseInputAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                setHoverRow(table, table.rowAtPoint(event.getPoint()));
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent event) {
+                setHoverRow(table, table.rowAtPoint(event.getPoint()));
+            }
+        });
+        table.addMouseListener(new MouseInputAdapter() {
+            @Override
+            public void mouseExited(MouseEvent event) {
+                setHoverRow(table, -1);
+            }
+        });
+    }
+
+    private static void setHoverRow(JTable table, int row) {
+        Object current = table.getClientProperty(HOVER_ROW);
+        if (current == null || !current.equals(row)) {
+            table.putClientProperty(HOVER_ROW, row);
+            table.repaint();
+        }
+    }
+
+    /** Row colour shared by text and number cells, including the hover state. */
+    public static Color rowBackground(JTable table, int row, boolean selected) {
+        if (selected) {
+            return new Color(0xD9E8FA);
+        }
+        Object hovered = table.getClientProperty(HOVER_ROW);
+        if (hovered instanceof Integer && hovered.equals(row)) {
+            return new Color(0xD2E6FD);
+        }
+        return row % 2 == 0 ? Color.WHITE : new Color(0xF5F9FF);
+    }
+
     private static DefaultTableCellRenderer stripedRenderer() {
         return new DefaultTableCellRenderer() {
             @Override
@@ -190,9 +303,7 @@ public final class Theme {
                                                            int row, int column) {
                 super.getTableCellRendererComponent(source, value, selected, focused, row, column);
                 setForeground(TEXT);
-                if (!selected) {
-                    setBackground(row % 2 == 0 ? Color.WHITE : new Color(0xF5F9FF));
-                }
+                setBackground(rowBackground(source, row, selected));
                 setBorder(new EmptyBorder(0, 10, 0, 10));
                 return this;
             }
@@ -209,9 +320,7 @@ public final class Theme {
                         ? String.format("%.1f", (Double) value) : value;
                 super.getTableCellRendererComponent(source, shown, selected, focused, row, column);
                 setForeground(TEXT);
-                if (!selected) {
-                    setBackground(row % 2 == 0 ? Color.WHITE : new Color(0xF5F9FF));
-                }
+                setBackground(rowBackground(source, row, selected));
                 setHorizontalAlignment(SwingConstants.RIGHT);
                 setBorder(new EmptyBorder(0, 10, 0, 14));
                 return this;

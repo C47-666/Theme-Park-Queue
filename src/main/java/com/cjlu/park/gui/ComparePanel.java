@@ -184,6 +184,7 @@ public class ComparePanel extends JPanel implements Refreshable {
             Object shown = value instanceof Double ? String.format("%.1f", (Double) value) : value;
             super.getTableCellRendererComponent(source, shown, selected, focused, row, column);
             setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+            setBackground(Theme.rowBackground(source, row, selected));
             setBorder(new EmptyBorder(0, 10, 0, 14));
 
             int modelRow = source.convertRowIndexToModel(row);
