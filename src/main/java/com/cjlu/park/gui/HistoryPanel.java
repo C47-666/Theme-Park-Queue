@@ -7,15 +7,21 @@ import com.cjlu.park.persist.RunRecord;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
+import javax.swing.JTextField;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 /** The stored runs, newest first, with opening, comparing and deleting. */
 public class HistoryPanel extends JPanel implements Refreshable {
@@ -34,6 +40,11 @@ public class HistoryPanel extends JPanel implements Refreshable {
             RunTableModel.Column.LEFT_WITHOUT);
     private final JTable table = new JTable(model);
     private final JLabel countLabel = Theme.muted(" ");
+    private final JComboBox<String> policyFilter = new JComboBox<>();
+    private final JTextField searchField = new JTextField(14);
+
+    private List<RunSummary> allRuns = new ArrayList<>();
+    private boolean updatingFilter;
 
     public HistoryPanel(MainFrame frame) {
         this.frame = frame;
@@ -67,11 +78,47 @@ public class HistoryPanel extends JPanel implements Refreshable {
         RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
-        header.add(Theme.subheading("Recorded runs"));
+
+        JPanel title = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        title.setOpaque(false);
+        title.add(Theme.subheading("Recorded runs"));
         countLabel.setBorder(javax.swing.BorderFactory.createEmptyBorder(3, 10, 0, 0));
-        header.add(countLabel);
+        title.add(countLabel);
+        header.add(title, BorderLayout.WEST);
+
+        Theme.styleInput(policyFilter);
+        policyFilter.setPreferredSize(new java.awt.Dimension(190, 30));
+        Theme.styleInput(searchField);
+        searchField.setPreferredSize(new java.awt.Dimension(180, 30));
+        searchField.setToolTipText("Filter by run id, policy or arrival pattern");
+
+        JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        filters.setOpaque(false);
+        filters.add(Theme.muted("Policy"));
+        filters.add(policyFilter);
+        filters.add(Theme.muted("Search"));
+        filters.add(searchField);
+        header.add(filters, BorderLayout.EAST);
+
+        policyFilter.addActionListener(event -> applyFilter());
+        searchField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                applyFilter();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                applyFilter();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                applyFilter();
+            }
+        });
 
         Theme.styleTable(table);
         Theme.setColumnWidths(table, 180, 150, 190, 110, 80, 90, 90, 80, 150);
@@ -174,11 +221,42 @@ public class HistoryPanel extends JPanel implements Refreshable {
         }
     }
 
+    /** Applies the policy and text filters to the rows already loaded. */
+    private void applyFilter() {
+        if (updatingFilter) {
+            return;
+        }
+        RunFilter filter = new RunFilter((String) policyFilter.getSelectedItem(),
+                searchField.getText());
+        List<RunSummary> shown = filter.apply(allRuns);
+        model.setRuns(shown);
+        countLabel.setText(allRuns.isEmpty() ? "nothing stored yet"
+                : shown.size() + " of " + allRuns.size() + " runs");
+    }
+
     @Override
     public void onShow() {
-        List<RunSummary> runs = frame.getService().history();
-        model.setRuns(runs);
-        countLabel.setText(runs.isEmpty() ? "nothing stored yet" : runs.size() + " runs");
+        allRuns = frame.getService().history();
+
+        updatingFilter = true;
+        String selected = (String) policyFilter.getSelectedItem();
+        policyFilter.removeAllItems();
+        policyFilter.addItem(RunFilter.ALL_POLICIES);
+        Set<String> policies = new TreeSet<>();
+        for (RunSummary run : allRuns) {
+            policies.add(run.getPolicyName());
+        }
+        for (String policy : policies) {
+            policyFilter.addItem(policy);
+        }
+        if (selected != null && policies.contains(selected)) {
+            policyFilter.setSelectedItem(selected);
+        } else {
+            policyFilter.setSelectedItem(RunFilter.ALL_POLICIES);
+        }
+        updatingFilter = false;
+
+        applyFilter();
         frame.refreshStatus();
     }
 }

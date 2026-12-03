@@ -21,7 +21,7 @@ The project is a standard Maven project. It needs a JDK 17 or newer and nothing
 else — no database server, no manual schema, no extra JAR files.
 
 ```
-./mvnw clean test        # build and run all 72 tests
+./mvnw clean test        # build and run all 80 tests
 ./mvnw exec:java         # start the graphical application
 ./mvnw exec:java -Dexec.args="--console"   # start the console interface instead
 ```
@@ -79,7 +79,7 @@ transaction), delete run.
 
 ## Tests
 
-`./mvnw test` runs 72 JUnit 4 cases. The ones written for Project 2:
+`./mvnw test` runs 80 JUnit 4 cases. The ones written for Project 2:
 
 | Test class | Covers |
 | --- | --- |
@@ -89,6 +89,7 @@ transaction), delete run.
 | `SimulationServiceTest` | a day is stored and reopened, determinism, utilisation sanity |
 | `CsvExporterTest` | one row per ride, quoting of names with commas |
 | `RideDefinitionTest` | name/capacity boundaries before SQL is reached |
+| `RunFilterTest` | history filter by policy and free-text search |
 
 ### One defect found and fixed
 

@@ -85,6 +85,46 @@ public class FastPassRatioPolicyTest {
         assertTrue(order.get(0).getTicket().canUseFastLane());
     }
 
+    /**
+     * One policy object serves every ride, so the quota has to be counted per
+     * queue. A shared counter would let the first ride spend the quota of the
+     * second one and make the outcome depend on the order of the rides.
+     */
+    @Test
+    public void eachRideGetsItsOwnFastLaneQuota() {
+        FastPassRatioPolicy policy = new FastPassRatioPolicy(1);
+        Ride first = new FamilyRide("First", 2, 1, 0);
+        Ride second = new FamilyRide("Second", 2, 1, 0);
+        first.enqueue(guest(1, true));
+        first.enqueue(guest(2, false));
+        second.enqueue(guest(3, true));
+        second.enqueue(guest(4, false));
+
+        Visitor fromFirst = drain(first, policy, 1).get(0);
+        Visitor fromSecond = drain(second, policy, 1).get(0);
+
+        assertTrue("the first ride serves its fast-lane guest",
+                fromFirst.getTicket().canUseFastLane());
+        assertTrue("the second ride must not be affected by the first one",
+                fromSecond.getTicket().canUseFastLane());
+    }
+
+    @Test
+    public void resetClearsTheCountersBetweenRuns() {
+        FastPassRatioPolicy policy = new FastPassRatioPolicy(1);
+        Ride ride = new FamilyRide("Ride", 2, 1, 0);
+        ride.enqueue(guest(1, true));
+        ride.enqueue(guest(2, false));
+        drain(ride, policy, 1);
+
+        policy.reset();
+        ride.enqueue(guest(3, true));
+        ride.enqueue(guest(4, false));
+
+        assertTrue("after a reset the fast lane is due again",
+                drain(ride, policy, 1).get(0).getTicket().canUseFastLane());
+    }
+
     @Test
     public void theRatioIsReportedInThePolicyName() {
         assertEquals("FastPassRatio(4:1)", new FastPassRatioPolicy(4).name());

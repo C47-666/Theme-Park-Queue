@@ -48,11 +48,13 @@ public class ComparePanel extends JPanel implements Refreshable {
             RunTableModel.Column.AVERAGE_WAIT,
             RunTableModel.Column.MAX_WAIT,
             RunTableModel.Column.RIDES,
+            RunTableModel.Column.RIDES_PER_GUEST,
             RunTableModel.Column.LEFT_WITHOUT);
     private final JTable comparisonTable = new JTable(comparisonModel);
 
     private final JLabel summaryLabel = new JLabel(" ");
     private final BarChart bars = new BarChart();
+    private String bestRunId;
 
     public ComparePanel(MainFrame frame) {
         this.frame = frame;
@@ -125,8 +127,9 @@ public class ComparePanel extends JPanel implements Refreshable {
         bars.setPreferredSize(new Dimension(10, 96));
 
         Theme.styleTable(comparisonTable);
-        Theme.setColumnWidths(comparisonTable, 180, 180, 90, 90, 90, 80, 140);
+        Theme.setColumnWidths(comparisonTable, 180, 180, 90, 90, 90, 80, 100, 140);
         comparisonTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        comparisonTable.setDefaultRenderer(Double.class, new BestValueRenderer());
 
         JPanel body = new JPanel(new BorderLayout(0, 10));
         body.setOpaque(false);
@@ -148,9 +151,6 @@ public class ComparePanel extends JPanel implements Refreshable {
                     "Select at least two runs (hold Command or Shift to select several).");
             return;
         }
-        comparisonModel.setRuns(selected);
-        bars.setRuns(selected);
-
         RunSummary best = selected.get(0);
         RunSummary worst = selected.get(0);
         for (RunSummary run : selected) {
@@ -161,11 +161,38 @@ public class ComparePanel extends JPanel implements Refreshable {
                 worst = run;
             }
         }
+        bestRunId = best.getRunId();
+        comparisonModel.setRuns(selected);
+        bars.setRuns(selected);
+
         double saved = worst.getAverageWait() - best.getAverageWait();
         summaryLabel.setText(String.format(
                 "Lowest average wait: %s (%s) at %.1f min - %.1f min better than %s.",
                 best.getRunId(), best.getPolicyName(), best.getAverageWait(), saved,
                 worst.getRunId()));
+    }
+
+    /**
+     * Draws the average waiting time of the winning run in green and bold, so the
+     * decision the table supports is visible without reading every number.
+     */
+    private class BestValueRenderer extends javax.swing.table.DefaultTableCellRenderer {
+        @Override
+        public java.awt.Component getTableCellRendererComponent(JTable source, Object value,
+                                                                boolean selected, boolean focused,
+                                                                int row, int column) {
+            Object shown = value instanceof Double ? String.format("%.1f", (Double) value) : value;
+            super.getTableCellRendererComponent(source, shown, selected, focused, row, column);
+            setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+            setBorder(new EmptyBorder(0, 10, 0, 14));
+
+            int modelRow = source.convertRowIndexToModel(row);
+            boolean isBest = modelRow >= 0 && modelRow < comparisonModel.getRowCount()
+                    && comparisonModel.getRun(modelRow).getRunId().equals(bestRunId);
+            setForeground(isBest ? Theme.SUCCESS : Theme.TEXT);
+            setFont(isBest ? Theme.bold(13) : Theme.regular(13));
+            return this;
+        }
     }
 
     /** Selects the given runs and compares them; used when arriving from another screen. */

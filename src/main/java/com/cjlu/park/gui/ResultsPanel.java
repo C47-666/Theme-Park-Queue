@@ -151,6 +151,8 @@ public class ResultsPanel extends JPanel implements Refreshable {
         averageCard.setValue(String.format("%.1f", record.stat("averageWait")));
         maxCard.setValue(String.valueOf((int) record.stat("maxWait")));
         ridesCard.setValue(String.valueOf((int) record.stat("ridesCompleted")));
+        ridesCard.setHint(String.format("%.1f per guest",
+                record.stat("ridesCompleted") / Math.max(1, record.stat("arrivals"))));
 
         verdictLabel.setText(verdict(record));
     }
@@ -190,6 +192,9 @@ public class ResultsPanel extends JPanel implements Refreshable {
             return;
         }
         Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".csv")) {
+            target = target.resolveSibling(target.getFileName() + ".csv");
+        }
         try {
             int rows = new CsvExporter(target).export(List.of(record));
             Dialogs.info(this, "Export complete",

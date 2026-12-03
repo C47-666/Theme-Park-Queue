@@ -34,6 +34,25 @@ public class SimulationEngineTest {
         return new SimulationEngine(park(), config, new UniformArrival(), new FifoPolicy());
     }
 
+    /**
+     * The GUI keeps one policy object per configured run; the engine must clear
+     * its counters so a second day with the same object starts fresh.
+     */
+    @Test
+    public void theSamePolicyObjectCanBeReusedForASecondRun() {
+        RunConfig config = new RunConfig("Test Park", 0, 120, 10, 99L);
+        com.cjlu.park.policy.FastPassRatioPolicy policy =
+                new com.cjlu.park.policy.FastPassRatioPolicy(1);
+
+        RunRecord first = new SimulationEngine(park(), config, new UniformArrival(), policy).runDay();
+        RunRecord second = new SimulationEngine(park(), config, new UniformArrival(), policy).runDay();
+
+        assertEquals(first.getStats().get("arrivals"), second.getStats().get("arrivals"), 0.001);
+        assertEquals(first.getStats().get("averageWait"), second.getStats().get("averageWait"), 0.001);
+        assertEquals(first.getStats().get("ridesCompleted"),
+                second.getStats().get("ridesCompleted"), 0.001);
+    }
+
     @Test
     public void theSameSeedReproducesTheSameRun() {
         RunConfig config = new RunConfig("Test Park", 0, 120, 10, 99L);

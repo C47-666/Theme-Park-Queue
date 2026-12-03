@@ -49,6 +49,8 @@ public class MainFrame extends JFrame {
     private final ResultsPanel resultsPanel;
     private final ComparePanel comparePanel;
 
+    private String currentScreen = DASHBOARD;
+
     private final JLabel databaseLabel = new JLabel();
     private final JLabel countsLabel = new JLabel();
 
@@ -147,15 +149,31 @@ public class MainFrame extends JFrame {
 
     /** Shows a screen and lets it reload its data before the user sees it. */
     public void show(String key) {
+        String previous = currentScreen;
+        if (LIVE.equals(previous) && !LIVE.equals(key)) {
+            // Leaving the run screen must not let the day continue unseen.
+            livePanel.pauseForNavigation();
+        }
+
         cards.show(content, key);
+        currentScreen = key;
         for (Map.Entry<String, NavButton> entry : navButtons.entrySet()) {
             entry.getValue().setSelected(entry.getKey().equals(key));
         }
+
         JPanel screen = screens.get(key);
         if (screen instanceof Refreshable) {
-            ((Refreshable) screen).onShow();
+            try {
+                ((Refreshable) screen).onShow();
+            } catch (RuntimeException e) {
+                Dialogs.error(this, "Could not load this screen", e.getMessage());
+            }
         }
         refreshStatus();
+
+        if (LIVE.equals(key) && !LIVE.equals(previous)) {
+            livePanel.resumeAfterNavigation();
+        }
     }
 
     public void refreshStatus() {

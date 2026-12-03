@@ -25,4 +25,13 @@ public interface QueuePolicy {
     default String displayName() {
         return name();
     }
+
+    /**
+     * Clears any state the policy keeps between departures. The engine calls
+     * this when a run starts, so a policy object can safely be reused for a
+     * second day without carrying the first day's counters into it.
+     */
+    default void reset() {
+        // Stateless policies have nothing to do.
+    }
 }

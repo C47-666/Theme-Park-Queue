@@ -20,6 +20,12 @@ public final class Main {
     }
 
     public static void main(String[] args) {
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            error.printStackTrace();
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(null,
+                    "Something went wrong: " + error.getMessage(),
+                    "Theme Park Queue", JOptionPane.ERROR_MESSAGE));
+        });
         if (args.length > 0 && "--console".equalsIgnoreCase(args[0])) {
             new ConsoleUI().run();
             return;

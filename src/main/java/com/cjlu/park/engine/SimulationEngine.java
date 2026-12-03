@@ -52,6 +52,7 @@ public class SimulationEngine {
         this.config = config;
         this.arrival = arrival;
         this.policy = policy;
+        policy.reset();
         this.clock = new SimulationClock(config.getOpenMinute());
         this.random = new SeededRandomSource(config.getSeed());
         this.stats = new StatsCollector(park, config);

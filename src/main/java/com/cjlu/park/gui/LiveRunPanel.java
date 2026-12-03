@@ -54,6 +54,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
     private SimulationEngine engine;
     private Timer timer;
     private RunRecord result;
+    private boolean pausedByNavigation;
 
     public LiveRunPanel(MainFrame frame) {
         this.frame = frame;
@@ -151,6 +152,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         }
         this.engine = engine;
         this.result = null;
+        this.pausedByNavigation = false;
         this.model.setEngine(engine);
 
         policyLabel.setText("Queue policy: " + engine.getPolicy().displayName()
@@ -238,6 +240,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         }
         engine = null;
         result = null;
+        pausedByNavigation = false;
         frame.show(MainFrame.SETUP);
     }
 
@@ -261,6 +264,26 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         waitingCard.setValue(String.valueOf(waiting));
         ridingCard.setValue(String.valueOf(riding));
         unhappyCard.setValue(String.valueOf(engine.getStats().countWithoutRide()));
+    }
+
+    /** Stops the clock when the user opens another screen in the middle of a day. */
+    public void pauseForNavigation() {
+        if (result != null || timer == null || !timer.isRunning()) {
+            return;
+        }
+        timer.stop();
+        pausedByNavigation = true;
+        pauseButton.setText("Resume");
+    }
+
+    /** Continues a day that was paused only because the user navigated away. */
+    public void resumeAfterNavigation() {
+        if (!pausedByNavigation || result != null || timer == null) {
+            return;
+        }
+        pausedByNavigation = false;
+        timer.start();
+        pauseButton.setText("Pause");
     }
 
     @Override

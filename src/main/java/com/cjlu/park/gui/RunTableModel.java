@@ -24,6 +24,7 @@ public class RunTableModel extends AbstractTableModel {
         AVERAGE_WAIT("Avg wait"),
         MAX_WAIT("Max wait"),
         RIDES("Rides"),
+        RIDES_PER_GUEST("Rides/guest"),
         LEFT_WITHOUT("Left without riding");
 
         private final String title;
@@ -84,6 +85,7 @@ public class RunTableModel extends AbstractTableModel {
             case LEFT_WITHOUT:
                 return Integer.class;
             case AVERAGE_WAIT:
+            case RIDES_PER_GUEST:
                 return Double.class;
             default:
                 return String.class;
@@ -108,6 +110,8 @@ public class RunTableModel extends AbstractTableModel {
                 return run.getMaxWait();
             case RIDES:
                 return run.getRidesCompleted();
+            case RIDES_PER_GUEST:
+                return run.getRidesPerVisitor();
             case LEFT_WITHOUT:
                 return run.getLeftWithoutRiding();
             default:
