@@ -50,13 +50,17 @@ public class FlatButton extends JButton {
         if (!isEnabled()) {
             fill = new Color(fill.getRed(), fill.getGreen(), fill.getBlue(), 90);
         }
-        g2.setColor(fill);
         int h = getHeight() - 1;
+        g2.setPaint(new java.awt.GradientPaint(0, 0, lighter(fill), 0, h, fill));
         g2.fillRoundRect(0, 0, getWidth() - 1, h, h, h);
-        if (kind == Kind.SECONDARY) {
-            g2.setColor(new Color(0x9C, 0xB4, 0xD6, 180));
-            g2.drawRoundRect(0, 0, getWidth() - 1, h, h, h);
+        if (kind != Kind.SECONDARY) {
+            g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 85),
+                    0, h / 2f, new Color(255, 255, 255, 0)));
+            g2.fillRoundRect(0, 0, getWidth() - 1, h, h, h);
         }
+        g2.setColor(kind == Kind.SECONDARY
+                ? new Color(0x9C, 0xB4, 0xD6, 190) : new Color(0x1F, 0x5C, 0xA0, 140));
+        g2.drawRoundRect(0, 0, getWidth() - 1, h, h, h);
 
         g2.setFont(getFont());
         FontMetrics metrics = g2.getFontMetrics();
@@ -78,6 +82,12 @@ public class FlatButton extends JButton {
         int width = metrics.stringWidth(text) + insets.left + insets.right;
         int height = metrics.getHeight() + insets.top + insets.bottom;
         return new Dimension(Math.max(width, 40), Math.max(height, 28));
+    }
+
+    private static Color lighter(Color color) {
+        return new Color(Math.min(255, color.getRed() + 38),
+                Math.min(255, color.getGreen() + 38),
+                Math.min(255, color.getBlue() + 38), color.getAlpha());
     }
 
     private Color fill() {

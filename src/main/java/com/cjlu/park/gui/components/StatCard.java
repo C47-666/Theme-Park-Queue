@@ -10,7 +10,7 @@ import javax.swing.border.EmptyBorder;
 /** One figure on the dashboard: a caption, a large value and a short hint. */
 public class StatCard extends RoundedPanel {
 
-    private final JLabel valueLabel = new JLabel("–");
+    private final JLabel valueLabel = new GradientLabel("–", Theme.PRIMARY, Theme.ACCENT);
     private final JLabel hintLabel = Theme.muted(" ");
 
     public StatCard(String caption, String hint) {

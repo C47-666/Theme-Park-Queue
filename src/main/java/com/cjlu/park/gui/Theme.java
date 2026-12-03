@@ -54,10 +54,7 @@ public final class Theme {
     }
 
     public static JLabel heading(String text) {
-        JLabel label = new JLabel(text);
-        label.setFont(bold(22));
-        label.setForeground(TEXT);
-        return label;
+        return new com.cjlu.park.gui.components.GradientLabel(text, PRIMARY, ACCENT);
     }
 
     public static JLabel subheading(String text) {

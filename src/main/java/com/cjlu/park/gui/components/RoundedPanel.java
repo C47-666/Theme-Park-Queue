@@ -40,21 +40,25 @@ public class RoundedPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        RoundRectangle2D shadow = new RoundRectangle2D.Float(1, 3,
-                getWidth() - 2, getHeight() - 2, radius, radius);
-        g2.setColor(new Color(0x3B, 0x6B, 0xB0, 22));
-        g2.fill(shadow);
+        for (int layer = 3; layer >= 1; layer--) {
+            g2.setColor(new Color(0x3B, 0x6B, 0xB0, 8 + layer * 6));
+            g2.fill(new RoundRectangle2D.Float(1, layer,
+                    getWidth() - 2, getHeight() - 2, radius, radius));
+        }
 
         RoundRectangle2D shape = new RoundRectangle2D.Float(0, 0,
                 getWidth() - 2, getHeight() - 3, radius, radius);
-        g2.setColor(fill);
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 210),
+                0, getHeight(), new Color(0xE8, 0xF2, 0xFF, 180)));
         g2.fill(shape);
 
-        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 125),
-                0, getHeight(), new Color(255, 255, 255, 20)));
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 150),
+                0, getHeight(), new Color(255, 255, 255, 15)));
         g2.fill(shape);
 
-        g2.setColor(border);
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 235),
+                getWidth(), getHeight(), new Color(0x6F, 0xA8, 0xE8, 190)));
+        g2.setStroke(new java.awt.BasicStroke(1.4f));
         g2.draw(shape);
         g2.dispose();
         super.paintComponent(g);

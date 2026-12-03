@@ -32,7 +32,7 @@ public class RidesPanel extends JPanel implements Refreshable {
     public RidesPanel(MainFrame frame) {
         this.frame = frame;
         setLayout(new BorderLayout(0, 16));
-        setBackground(Theme.BACKGROUND);
+        setOpaque(false);
         setBorder(new EmptyBorder(28, 30, 24, 30));
 
         add(buildHeader(), BorderLayout.NORTH);

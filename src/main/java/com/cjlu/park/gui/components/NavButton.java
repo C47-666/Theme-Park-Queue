@@ -48,9 +48,11 @@ public class NavButton extends JButton {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         if (selected) {
-            g2.setColor(Theme.SIDEBAR_SELECTED);
+            g2.setPaint(new java.awt.GradientPaint(0, 0, Color.WHITE,
+                    getWidth(), getHeight(), new Color(0xD5E7FB)));
             g2.fillRoundRect(10, 2, getWidth() - 20, getHeight() - 4, 12, 12);
-            g2.setColor(Theme.PRIMARY);
+            g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(0x6EA8E8),
+                    0, getHeight(), Theme.PRIMARY));
             g2.fillRoundRect(10, 10, 3, getHeight() - 20, 3, 3);
         } else if (getModel().isRollover()) {
             g2.setColor(new Color(255, 255, 255, 110));

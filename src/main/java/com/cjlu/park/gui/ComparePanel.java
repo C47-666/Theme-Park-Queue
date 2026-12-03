@@ -59,7 +59,7 @@ public class ComparePanel extends JPanel implements Refreshable {
     public ComparePanel(MainFrame frame) {
         this.frame = frame;
         setLayout(new BorderLayout(0, 16));
-        setBackground(Theme.BACKGROUND);
+        setOpaque(false);
         setBorder(new EmptyBorder(28, 30, 24, 30));
 
         add(buildHeader(), BorderLayout.NORTH);
@@ -272,7 +272,12 @@ public class ComparePanel extends JPanel implements Refreshable {
                 g2.drawString(run.getRunId(), 2, y + metrics.getAscent() - 2);
 
                 int barWidth = (int) Math.round(barSpace * (run.getAverageWait() / max));
-                g2.setColor(PALETTE[index % PALETTE.length]);
+                Color color = PALETTE[index % PALETTE.length];
+                g2.setPaint(new java.awt.GradientPaint(0, y,
+                        new Color(Math.min(255, color.getRed() + 35),
+                                Math.min(255, color.getGreen() + 35),
+                                Math.min(255, color.getBlue() + 35)),
+                        0, y + rowHeight - 8, color));
                 g2.fillRoundRect(labelWidth, y + 2, Math.max(2, barWidth), rowHeight - 8, 6, 6);
 
                 g2.setColor(Theme.TEXT);

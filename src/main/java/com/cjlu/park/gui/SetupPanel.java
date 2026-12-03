@@ -51,7 +51,7 @@ public class SetupPanel extends JPanel implements Refreshable {
     public SetupPanel(MainFrame frame) {
         this.frame = frame;
         setLayout(new BorderLayout(0, 18));
-        setBackground(Theme.BACKGROUND);
+        setOpaque(false);
         setBorder(new EmptyBorder(28, 30, 24, 30));
 
         add(buildHeader(), BorderLayout.NORTH);
