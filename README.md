@@ -10,7 +10,7 @@ embedded Apache Derby database, a layered architecture and a JUnit test suite.
 
 A park planner configures a day (day length, arrival rate, random seed, arrival
 pattern, queue policy), watches the queues while the day is simulated minute by
-minute, and then gets a report per ride: guests boarded, guests who gave up,
+minute, or runs all three queue policies with one click. Then it gets a report per ride: guests boarded, guests who gave up,
 average and longest wait, and the share of seats actually filled. Every finished
 day is stored in the database, so runs can be reopened later and compared side by
 side to decide which queue policy serves guests best.
@@ -21,7 +21,7 @@ The project is a standard Maven project. It needs a JDK 17 or newer and nothing
 else — no database server, no manual schema, no extra JAR files.
 
 ```
-./mvnw clean test        # build and run all 68 tests
+./mvnw clean test        # build and run all 72 tests
 ./mvnw exec:java         # start the graphical application
 ./mvnw exec:java -Dexec.args="--console"   # start the console interface instead
 ```
@@ -79,7 +79,7 @@ transaction), delete run.
 
 ## Tests
 
-`./mvnw test` runs 68 JUnit 4 cases. The ones written for Project 2:
+`./mvnw test` runs 72 JUnit 4 cases. The ones written for Project 2:
 
 | Test class | Covers |
 | --- | --- |
@@ -88,6 +88,7 @@ transaction), delete run.
 | `ParkServiceTest` | unique names, renaming, the last ride cannot be deleted |
 | `SimulationServiceTest` | a day is stored and reopened, determinism, utilisation sanity |
 | `CsvExporterTest` | one row per ride, quoting of names with commas |
+| `RideDefinitionTest` | name/capacity boundaries before SQL is reached |
 
 ### One defect found and fixed
 
