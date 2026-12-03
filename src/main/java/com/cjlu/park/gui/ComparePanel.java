@@ -227,8 +227,8 @@ public class ComparePanel extends JPanel implements Refreshable {
     private static class BarChart extends JPanel {
 
         private static final Color[] PALETTE = {
-                new Color(0x1F6F5C), new Color(0x3E8E77), new Color(0x6BB39D),
-                new Color(0x2F7D8C), new Color(0xB0873F)};
+                Theme.PRIMARY, Theme.ACCENT, new Color(0x8FB8C9),
+                new Color(0xB7A6C9), new Color(0xD8B4A0)};
 
         private List<RunSummary> runs = List.of();
 
@@ -282,7 +282,7 @@ public class ComparePanel extends JPanel implements Refreshable {
                 g2.setFont(Theme.regular(12));
                 index++;
             }
-            g2.setColor(Theme.BORDER);
+            g2.setColor(Theme.GRID);
             g2.setStroke(new BasicStroke(1f));
             g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
             g2.dispose();

@@ -1,6 +1,7 @@
 package com.cjlu.park.gui;
 
 import com.cjlu.park.engine.SimulationEngine;
+import com.cjlu.park.gui.components.GlowPanel;
 import com.cjlu.park.gui.components.NavButton;
 import com.cjlu.park.model.RunSummary;
 import com.cjlu.park.persist.RunRecord;
@@ -41,7 +42,7 @@ public class MainFrame extends JFrame {
 
     private final SimulationService service;
     private final CardLayout cards = new CardLayout();
-    private final JPanel content = new JPanel(cards);
+    private final JPanel content = new GlowPanel(cards);
     private final Map<String, JPanel> screens = new LinkedHashMap<>();
     private final Map<String, NavButton> navButtons = new LinkedHashMap<>();
 
@@ -80,7 +81,6 @@ public class MainFrame extends JFrame {
 
         setLayout(new BorderLayout());
         add(createSidebar(), BorderLayout.WEST);
-        content.setBackground(Theme.BACKGROUND);
         add(content, BorderLayout.CENTER);
 
         setSize(1200, 780);
@@ -128,9 +128,9 @@ public class MainFrame extends JFrame {
         footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
         footer.setBorder(BorderFactory.createEmptyBorder(18, 22, 22, 22));
         databaseLabel.setFont(Theme.regular(11));
-        databaseLabel.setForeground(new Color(0x9DB5AC));
+        databaseLabel.setForeground(Theme.MUTED);
         countsLabel.setFont(Theme.regular(11));
-        countsLabel.setForeground(new Color(0x9DB5AC));
+        countsLabel.setForeground(Theme.MUTED);
         databaseLabel.setAlignmentX(LEFT_ALIGNMENT);
         countsLabel.setAlignmentX(LEFT_ALIGNMENT);
         footer.add(databaseLabel);

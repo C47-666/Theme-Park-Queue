@@ -35,7 +35,26 @@ public final class Main {
 
     private static void launchGui() {
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            UIManager.setLookAndFeel("javax.swing.plaf.metal.MetalLookAndFeel");
+            UIManager.put("nimbusBase", new java.awt.Color(0x2A2D42));
+            UIManager.put("nimbusBlueGrey", new java.awt.Color(0x34374D));
+            UIManager.put("control", new java.awt.Color(0x272A3D));
+            UIManager.put("text", com.cjlu.park.gui.Theme.TEXT);
+            UIManager.put("nimbusLightBackground", new java.awt.Color(0x30334A));
+            UIManager.put("ComboBox.background", new java.awt.Color(0x30334A));
+            UIManager.put("ComboBox.foreground", com.cjlu.park.gui.Theme.TEXT);
+            UIManager.put("ComboBox.selectionBackground", new java.awt.Color(0x454962));
+            UIManager.put("ComboBox.selectionForeground", com.cjlu.park.gui.Theme.TEXT);
+            UIManager.put("ComboBox.buttonBackground", new java.awt.Color(0x30334A));
+            UIManager.put("ComboBox.buttonDarkShadow", com.cjlu.park.gui.Theme.MUTED);
+            UIManager.put("ComboBox.buttonHighlight", com.cjlu.park.gui.Theme.MUTED);
+            UIManager.put("ComboBox.buttonShadow", com.cjlu.park.gui.Theme.BORDER);
+            UIManager.put("TextField.background", new java.awt.Color(0x30334A));
+            UIManager.put("TextField.foreground", com.cjlu.park.gui.Theme.TEXT);
+            UIManager.put("OptionPane.background", new java.awt.Color(0x272A3D));
+            UIManager.put("Panel.background", com.cjlu.park.gui.Theme.BACKGROUND);
+            UIManager.put("OptionPane.messageForeground", com.cjlu.park.gui.Theme.TEXT);
+            UIManager.put("OptionPane.foreground", com.cjlu.park.gui.Theme.TEXT);
         } catch (Exception ignored) {
             // The cross-platform look and feel is a usable fallback.
         }

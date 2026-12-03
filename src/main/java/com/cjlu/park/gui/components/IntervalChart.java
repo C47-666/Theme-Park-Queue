@@ -70,7 +70,7 @@ public class IntervalChart extends JPanel {
         // Horizontal grid with value labels.
         for (int step = 0; step <= 2; step++) {
             int y = top + plotHeight - (plotHeight * step / 2);
-            g2.setColor(new Color(0xF0F3F5));
+            g2.setColor(Theme.GRID);
             g2.drawLine(left, y, left + plotWidth, y);
             g2.setColor(Theme.MUTED);
             String label = String.format("%.0f", axisMax * step / 2);
@@ -95,7 +95,7 @@ public class IntervalChart extends JPanel {
                     bucket.getAverageWait() / axisMax * plotHeight);
             int x = (int) Math.round(left + i * slot + (slot - barWidth) / 2);
             int y = top + plotHeight - barHeight;
-            g2.setColor(i == peakIndex ? Theme.PRIMARY : new Color(0x5FA089));
+            g2.setColor(i == peakIndex ? Theme.PRIMARY : Theme.ACCENT);
             g2.fillRoundRect(x, y, barWidth, Math.max(2, barHeight), 5, 5);
         }
 

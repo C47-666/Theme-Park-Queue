@@ -1,6 +1,7 @@
 package com.cjlu.park.gui;
 
 import com.cjlu.park.gui.components.FlatButton;
+import com.cjlu.park.gui.components.GlowPanel;
 import com.cjlu.park.model.RideDefinition;
 import com.cjlu.park.service.ParkService;
 
@@ -53,8 +54,9 @@ public class RideDialog extends JDialog {
         this.service = service;
         this.existing = existing;
 
-        setLayout(new BorderLayout(0, 14));
-        getRootPane().setBorder(new EmptyBorder(20, 22, 18, 22));
+        JPanel pane = new GlowPanel(new BorderLayout(0, 14));
+        pane.setBorder(new EmptyBorder(20, 22, 18, 22));
+        setContentPane(pane);
 
         add(buildForm(), BorderLayout.CENTER);
         add(buildFooter(), BorderLayout.SOUTH);
@@ -68,10 +70,13 @@ public class RideDialog extends JDialog {
         Theme.styleInput(closeMinuteSpinner);
         premiumBox.setOpaque(false);
         premiumBox.setFont(Theme.regular(13));
+        premiumBox.setForeground(Theme.TEXT);
         openBox.setOpaque(false);
         openBox.setFont(Theme.regular(13));
+        openBox.setForeground(Theme.TEXT);
         allDayBox.setOpaque(false);
         allDayBox.setFont(Theme.regular(13));
+        allDayBox.setForeground(Theme.TEXT);
 
         typeCombo.addActionListener(event -> premiumBox.setEnabled(isThrill()));
         allDayBox.addActionListener(event -> updateHoursState());
