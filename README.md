@@ -8,6 +8,9 @@ embedded Apache Derby database, a layered architecture and a JUnit test suite.
 
 ## What the system does
 
+The Swing application opens on an operations hub: a three-step workflow ribbon
+and six clickable cards, one for each destination in the console.
+
 A park planner configures a day (day length, arrival rate, random seed, arrival
 pattern, queue policy), can give any ride a daily operating window so that a
 maintenance break is part of the simulation, watches the queues while the day is
