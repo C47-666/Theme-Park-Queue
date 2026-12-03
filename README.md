@@ -14,7 +14,9 @@ and six clickable cards, one for each destination in the console.
 A park planner configures a day (day length, arrival rate, random seed, arrival
 pattern, queue policy), can give any ride a daily operating window so that a
 maintenance break is part of the simulation, watches the queues while the day is
-simulated minute by minute, or runs all three queue policies with one click. Then it gets a report per ride: guests boarded, guests who gave up,
+simulated minute by minute, or runs all three queue policies with one click.
+The comparison screen puts the policies in three cards, overlays their hourly
+waiting curves and names the best policy in plain language. Then it gets a report per ride: guests boarded, guests who gave up,
 average and longest wait, and the share of seats actually filled. Every finished
 day is stored in the database, so runs can be reopened later and compared side by
 side to decide which queue policy serves guests best.
