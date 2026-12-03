@@ -101,12 +101,12 @@ public class MainFrame extends JFrame {
 
         JLabel name = new JLabel("Theme Park Queue");
         name.setFont(Theme.bold(17));
-        name.setForeground(Color.WHITE);
+        name.setForeground(Theme.TEXT);
         name.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel tagline = new JLabel("Operations console");
         tagline.setFont(Theme.regular(12));
-        tagline.setForeground(Theme.ACCENT);
+        tagline.setForeground(Theme.PRIMARY);
         tagline.setAlignmentX(LEFT_ALIGNMENT);
 
         brand.add(name);

@@ -12,7 +12,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
-/** A pill-shaped navigation entry in the sidebar. */
+/** Frosted navigation pill in the sidebar. */
 public class NavButton extends JButton {
 
     private boolean selected;
@@ -33,7 +33,7 @@ public class NavButton extends JButton {
 
     public void setSelected(boolean selected) {
         this.selected = selected;
-        setForeground(selected ? Theme.TEXT : Theme.MUTED);
+        setForeground(selected ? Theme.PRIMARY : Theme.MUTED);
         setFont(selected ? Theme.bold(14) : Theme.regular(14));
         repaint();
     }
@@ -53,7 +53,7 @@ public class NavButton extends JButton {
             g2.setColor(Theme.PRIMARY);
             g2.fillRoundRect(10, 10, 3, getHeight() - 20, 3, 3);
         } else if (getModel().isRollover()) {
-            g2.setColor(new Color(255, 255, 255, 14));
+            g2.setColor(new Color(255, 255, 255, 110));
             g2.fillRoundRect(10, 2, getWidth() - 20, getHeight() - 4, 12, 12);
         }
         g2.setFont(getFont());

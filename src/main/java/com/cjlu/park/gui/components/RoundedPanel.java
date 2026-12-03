@@ -10,7 +10,7 @@ import java.awt.LayoutManager;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 
-/** Translucent rounded card with a soft highlight on the top edge. */
+/** Frosted white card with a soft drop shadow and a bright top edge. */
 public class RoundedPanel extends JPanel {
 
     private final int radius;
@@ -40,16 +40,18 @@ public class RoundedPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+        RoundRectangle2D shadow = new RoundRectangle2D.Float(1, 3,
+                getWidth() - 2, getHeight() - 2, radius, radius);
+        g2.setColor(new Color(0x3B, 0x6B, 0xB0, 22));
+        g2.fill(shadow);
+
         RoundRectangle2D shape = new RoundRectangle2D.Float(0, 0,
-                getWidth() - 1, getHeight() - 1, radius, radius);
+                getWidth() - 2, getHeight() - 3, radius, radius);
         g2.setColor(fill);
         g2.fill(shape);
 
-        // A faint sheen, brightest at the top left, is what gives the glass look.
-        java.awt.GradientPaint sheen = new java.awt.GradientPaint(
-                0, 0, new Color(255, 255, 255, 16),
-                getWidth(), getHeight(), new Color(255, 255, 255, 0));
-        g2.setPaint(sheen);
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(255, 255, 255, 125),
+                0, getHeight(), new Color(255, 255, 255, 20)));
         g2.fill(shape);
 
         g2.setColor(border);

@@ -227,8 +227,8 @@ public class ComparePanel extends JPanel implements Refreshable {
     private static class BarChart extends JPanel {
 
         private static final Color[] PALETTE = {
-                Theme.PRIMARY, Theme.ACCENT, new Color(0x8FB8C9),
-                new Color(0xB7A6C9), new Color(0xD8B4A0)};
+                Theme.PRIMARY, Theme.ACCENT, new Color(0x4A90D9),
+                new Color(0x7FB3E8), new Color(0xB0CFF0)};
 
         private List<RunSummary> runs = List.of();
 

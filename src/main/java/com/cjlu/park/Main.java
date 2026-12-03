@@ -5,6 +5,7 @@ import com.cjlu.park.gui.MainFrame;
 import com.cjlu.park.service.SimulationService;
 import com.cjlu.park.ui.ConsoleUI;
 
+import java.awt.Color;
 import javax.swing.SwingUtilities;
 import javax.swing.JOptionPane;
 import javax.swing.UIManager;
@@ -33,31 +34,36 @@ public final class Main {
         SwingUtilities.invokeLater(Main::launchGui);
     }
 
-    private static void launchGui() {
+    /** Shared by the application and the screenshot harness so they look the same. */
+    public static void configureLookAndFeel() {
         try {
             UIManager.setLookAndFeel("javax.swing.plaf.metal.MetalLookAndFeel");
-            UIManager.put("nimbusBase", new java.awt.Color(0x2A2D42));
-            UIManager.put("nimbusBlueGrey", new java.awt.Color(0x34374D));
-            UIManager.put("control", new java.awt.Color(0x272A3D));
+            UIManager.put("nimbusBase", new java.awt.Color(0xE4EEFB));
+            UIManager.put("nimbusBlueGrey", new java.awt.Color(0xF7FAFF));
+            UIManager.put("control", new java.awt.Color(0xF7FAFF));
             UIManager.put("text", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("nimbusLightBackground", new java.awt.Color(0x30334A));
-            UIManager.put("ComboBox.background", new java.awt.Color(0x30334A));
+            UIManager.put("nimbusLightBackground", Color.WHITE);
+            UIManager.put("ComboBox.background", Color.WHITE);
             UIManager.put("ComboBox.foreground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("ComboBox.selectionBackground", new java.awt.Color(0x454962));
+            UIManager.put("ComboBox.selectionBackground", new java.awt.Color(0xD9E8FA));
             UIManager.put("ComboBox.selectionForeground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("ComboBox.buttonBackground", new java.awt.Color(0x30334A));
-            UIManager.put("ComboBox.buttonDarkShadow", com.cjlu.park.gui.Theme.MUTED);
-            UIManager.put("ComboBox.buttonHighlight", com.cjlu.park.gui.Theme.MUTED);
-            UIManager.put("ComboBox.buttonShadow", com.cjlu.park.gui.Theme.BORDER);
-            UIManager.put("TextField.background", new java.awt.Color(0x30334A));
+            UIManager.put("ComboBox.buttonBackground", Color.WHITE);
+            UIManager.put("ComboBox.buttonDarkShadow", new java.awt.Color(0x8FA7C7));
+            UIManager.put("ComboBox.buttonHighlight", new java.awt.Color(0x8FA7C7));
+            UIManager.put("ComboBox.buttonShadow", new java.awt.Color(0xB9CDE8));
+            UIManager.put("TextField.background", Color.WHITE);
             UIManager.put("TextField.foreground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("OptionPane.background", new java.awt.Color(0x272A3D));
+            UIManager.put("OptionPane.background", new java.awt.Color(0xF7FAFF));
             UIManager.put("Panel.background", com.cjlu.park.gui.Theme.BACKGROUND);
             UIManager.put("OptionPane.messageForeground", com.cjlu.park.gui.Theme.TEXT);
             UIManager.put("OptionPane.foreground", com.cjlu.park.gui.Theme.TEXT);
         } catch (Exception ignored) {
             // The cross-platform look and feel is a usable fallback.
         }
+    }
+
+    private static void launchGui() {
+        configureLookAndFeel();
         try {
             SimulationService service = new SimulationService(Database.getDefault());
             new MainFrame(service).setVisible(true);

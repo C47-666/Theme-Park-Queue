@@ -6,16 +6,13 @@ import javax.swing.JPanel;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
 import java.awt.LayoutManager;
 import java.awt.MultipleGradientPaint;
 import java.awt.Point;
+import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 
-/**
- * Background of the content area: the dark base with two very soft coloured
- * glows, like the light bleeding through the glass in the reference design.
- */
+/** Pale blue sky with soft light blooms behind the frosted cards. */
 public class GlowPanel extends JPanel {
 
     public GlowPanel(LayoutManager layout) {
@@ -29,13 +26,15 @@ public class GlowPanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int w = getWidth();
         int h = getHeight();
-        g2.setColor(Theme.BACKGROUND);
+
+        g2.setPaint(new java.awt.GradientPaint(0, 0, new Color(0xB6CCEA),
+                w, h, new Color(0xE4EEFB)));
         g2.fillRect(0, 0, w, h);
 
-        glow(g2, new Point((int) (w * 0.12), (int) (h * 0.08)), w * 0.65f,
-                new Color(0x8E, 0x6C, 0x96, 62));
-        glow(g2, new Point((int) (w * 0.98), (int) (h * 0.62)), h * 0.95f,
-                new Color(0x6E, 0x6C, 0xA0, 50));
+        glow(g2, new Point((int) (w * 0.15), (int) (h * 0.08)), w * 0.62f,
+                new Color(255, 255, 255, 120));
+        glow(g2, new Point((int) (w * 0.92), (int) (h * 0.70)), h * 0.90f,
+                new Color(0x7F, 0xAF, 0xE8, 70));
 
         g2.dispose();
     }

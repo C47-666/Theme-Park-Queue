@@ -13,7 +13,7 @@ import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 
-/** Pill-shaped buttons in the three styles used by the application. */
+/** Pill buttons: solid blue for the main action, frosted white for the rest. */
 public class FlatButton extends JButton {
 
     public enum Kind {
@@ -26,7 +26,7 @@ public class FlatButton extends JButton {
         super(text);
         this.kind = kind;
         setFont(Theme.bold(13));
-        setForeground(kind == Kind.SECONDARY ? Theme.TEXT : Theme.PRIMARY_FOREGROUND);
+        setForeground(kind == Kind.SECONDARY ? Theme.PRIMARY : Color.WHITE);
         setOpaque(false);
         setContentAreaFilled(false);
         setBorderPainted(false);
@@ -43,16 +43,18 @@ public class FlatButton extends JButton {
 
         Color fill = fill();
         if (getModel().isRollover()) {
-            fill = kind == Kind.SECONDARY ? Theme.SIDEBAR_SELECTED : lighten(fill);
+            fill = new Color(Math.max(0, fill.getRed() - 12),
+                    Math.max(0, fill.getGreen() - 12),
+                    Math.max(0, fill.getBlue() - 12), fill.getAlpha());
         }
         if (!isEnabled()) {
-            fill = new Color(fill.getRed(), fill.getGreen(), fill.getBlue(), 110);
+            fill = new Color(fill.getRed(), fill.getGreen(), fill.getBlue(), 90);
         }
         g2.setColor(fill);
         int h = getHeight() - 1;
         g2.fillRoundRect(0, 0, getWidth() - 1, h, h, h);
         if (kind == Kind.SECONDARY) {
-            g2.setColor(Theme.BORDER);
+            g2.setColor(new Color(0x9C, 0xB4, 0xD6, 180));
             g2.drawRoundRect(0, 0, getWidth() - 1, h, h, h);
         }
 
@@ -62,7 +64,7 @@ public class FlatButton extends JButton {
         int x = (getWidth() - metrics.stringWidth(text)) / 2;
         int y = (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2;
         g2.setColor(isEnabled()
-                ? (kind == Kind.SECONDARY ? Theme.TEXT : Theme.PRIMARY_FOREGROUND)
+                ? (kind == Kind.SECONDARY ? Theme.PRIMARY : Color.WHITE)
                 : Theme.MUTED);
         g2.drawString(text, x, y);
         g2.dispose();
@@ -83,16 +85,9 @@ public class FlatButton extends JButton {
             case DANGER:
                 return Theme.DANGER;
             case SECONDARY:
-                return new Color(0x34, 0x37, 0x4D, 235);
+                return new Color(255, 255, 255, 205);
             default:
                 return Theme.PRIMARY;
         }
-    }
-
-    private static Color lighten(Color color) {
-        return new Color(Math.min(255, color.getRed() + 18),
-                Math.min(255, color.getGreen() + 18),
-                Math.min(255, color.getBlue() + 18),
-                color.getAlpha());
     }
 }

@@ -166,7 +166,8 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         cancel.addActionListener(event -> cancelRun());
 
         speedCombo.setSelectedIndex(1);
-        speedCombo.setFont(Theme.regular(13));
+        Theme.styleInput(speedCombo);
+        speedCombo.setPreferredSize(new Dimension(92, 32));
         speedCombo.addActionListener(event -> applySpeed());
 
         controls.add(pauseButton);
