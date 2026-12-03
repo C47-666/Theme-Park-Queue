@@ -6,7 +6,9 @@ import com.cjlu.park.engine.SimulationEngine;
 import com.cjlu.park.gui.components.FlatButton;
 import com.cjlu.park.gui.components.RoundedPanel;
 import com.cjlu.park.gui.components.StatCard;
+import com.cjlu.park.gui.components.IntervalChart;
 import com.cjlu.park.model.RideStats;
+import com.cjlu.park.model.TimeBucket;
 import com.cjlu.park.persist.RunRecord;
 
 import javax.swing.Box;
@@ -23,6 +25,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.util.List;
 
 /**
  * Shows a day being simulated. The engine is advanced by a Swing timer on the
@@ -45,6 +48,8 @@ public class LiveRunPanel extends JPanel implements Refreshable {
 
     private final RideTableModel model = new RideTableModel();
     private final JTable table = new JTable(model);
+    private final IntervalChart chart = new IntervalChart();
+    private final JLabel chartCaption = Theme.muted("waiting for the first departure");
 
     private final FlatButton pauseButton = new FlatButton("Pause", FlatButton.Kind.SECONDARY);
     private final FlatButton finishButton = new FlatButton("Finish now", FlatButton.Kind.SECONDARY);
@@ -109,6 +114,14 @@ public class LiveRunPanel extends JPanel implements Refreshable {
     }
 
     private JPanel buildBody() {
+        JPanel body = new JPanel(new BorderLayout(14, 0));
+        body.setOpaque(false);
+        body.add(buildQueueCard(), BorderLayout.CENTER);
+        body.add(buildChartCard(), BorderLayout.EAST);
+        return body;
+    }
+
+    private JPanel buildQueueCard() {
         RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
 
@@ -116,9 +129,29 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 180, 85, 75, 85, 85, 85, 85, 85, 95);
+        Theme.setColumnWidths(table, 120, 66, 52, 46, 56, 46, 46, 50);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel buildChartCard() {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 8));
+        card.setBorder(new EmptyBorder(16, 16, 10, 16));
+        card.setPreferredSize(new Dimension(320, 10));
+
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        JLabel title = Theme.subheading("Average wait per hour");
+        title.setAlignmentX(LEFT_ALIGNMENT);
+        chartCaption.setAlignmentX(LEFT_ALIGNMENT);
+        header.add(title);
+        header.add(Box.createVerticalStrut(2));
+        header.add(chartCaption);
+
+        card.add(header, BorderLayout.NORTH);
+        card.add(chart, BorderLayout.CENTER);
         return card;
     }
 
@@ -264,6 +297,29 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         waitingCard.setValue(String.valueOf(waiting));
         ridingCard.setValue(String.valueOf(riding));
         unhappyCard.setValue(String.valueOf(engine.getStats().countWithoutRide()));
+
+        int totalBuckets = Math.max(1, (int) Math.ceil(
+                engine.getConfig().getDayLength() / (double) TimeBucket.MINUTES));
+        List<TimeBucket> series = TimeBucket.padTo(engine.getStats().getBuckets(),
+                totalBuckets);
+        chart.setBuckets(series);
+        chartCaption.setText(peakCaption(series));
+    }
+
+    /** One line under the chart naming the worst hour so far. */
+    private String peakCaption(List<TimeBucket> series) {
+        TimeBucket peak = null;
+        for (TimeBucket bucket : series) {
+            if (bucket.getWaitSamples() > 0
+                    && (peak == null || bucket.getAverageWait() > peak.getAverageWait())) {
+                peak = bucket;
+            }
+        }
+        if (peak == null) {
+            return "waiting for the first departure";
+        }
+        return String.format("peak %dh-%dh, %.1f min", peak.getIndex(), peak.getIndex() + 1,
+                peak.getAverageWait());
     }
 
     /** Stops the clock when the user opens another screen in the middle of a day. */
@@ -297,8 +353,7 @@ public class LiveRunPanel extends JPanel implements Refreshable {
     private static class RideTableModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Ride", "Status", "Queue", "Est. wait", "On board", "Boarded", "Avg wait",
-                "Max wait", "Seats filled"};
+                "Ride", "Status", "Queue", "Est.", "Served", "Avg", "Max", "Fill"};
 
         private SimulationEngine engine;
 
@@ -328,10 +383,9 @@ public class LiveRunPanel extends JPanel implements Refreshable {
                 case 2:
                 case 3:
                 case 4:
-                case 5:
-                case 7:
-                    return Integer.class;
                 case 6:
+                    return Integer.class;
+                case 5:
                     return Double.class;
                 default:
                     return String.class;
@@ -350,14 +404,12 @@ public class LiveRunPanel extends JPanel implements Refreshable {
                 case 3:
                     return ride.estimatedWait();
                 case 4:
-                    return ride.getOnBoard().size();
-                case 5:
                     return stats == null ? 0 : stats.getBoarded();
-                case 6:
+                case 5:
                     return stats == null ? 0.0 : stats.getAverageWait();
-                case 7:
+                case 6:
                     return stats == null ? 0 : stats.getMaxWait();
-                case 8:
+                case 7:
                     return stats == null ? "-" : String.format("%.0f%%",
                             stats.getUtilisation() * 100);
                 default:

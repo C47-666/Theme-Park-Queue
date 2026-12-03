@@ -2,9 +2,12 @@ package com.cjlu.park.persist;
 
 import com.cjlu.park.engine.RunConfig;
 import com.cjlu.park.model.RideStats;
+import com.cjlu.park.model.TimeBucket;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** The serialisable outcome of one run. */
@@ -17,6 +20,7 @@ public class RunRecord {
     private final RunConfig config;
     private final Map<String, Double> stats = new LinkedHashMap<>();
     private final Map<String, RideStats> rideStats = new LinkedHashMap<>();
+    private final List<TimeBucket> intervals = new ArrayList<>();
     private LocalDateTime finishedAt = LocalDateTime.now();
 
     public RunRecord(String runId, String policyName, String arrivalName,
@@ -61,6 +65,11 @@ public class RunRecord {
     /** Per-ride figures of this run, keyed by ride name. */
     public Map<String, RideStats> getRideStats() {
         return rideStats;
+    }
+
+    /** One entry per hour of the simulated day, in order. */
+    public List<TimeBucket> getIntervals() {
+        return intervals;
     }
 
     public LocalDateTime getFinishedAt() {

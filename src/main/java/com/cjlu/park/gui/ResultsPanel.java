@@ -3,7 +3,9 @@ package com.cjlu.park.gui;
 import com.cjlu.park.gui.components.FlatButton;
 import com.cjlu.park.gui.components.RoundedPanel;
 import com.cjlu.park.gui.components.StatCard;
+import com.cjlu.park.gui.components.IntervalChart;
 import com.cjlu.park.model.RideStats;
+import com.cjlu.park.model.TimeBucket;
 import com.cjlu.park.persist.CsvExporter;
 import com.cjlu.park.persist.RunRecord;
 
@@ -44,6 +46,8 @@ public class ResultsPanel extends JPanel implements Refreshable {
 
     private final RideResultModel model = new RideResultModel();
     private final JTable table = new JTable(model);
+    private final IntervalChart chart = new IntervalChart();
+    private final JLabel chartCaption = Theme.muted(" ");
 
     private RunRecord record;
 
@@ -95,6 +99,14 @@ public class ResultsPanel extends JPanel implements Refreshable {
     }
 
     private JPanel buildBody() {
+        JPanel body = new JPanel(new BorderLayout(14, 0));
+        body.setOpaque(false);
+        body.add(buildTableCard(), BorderLayout.CENTER);
+        body.add(buildChartCard(), BorderLayout.EAST);
+        return body;
+    }
+
+    private JPanel buildTableCard() {
         RoundedPanel card = new RoundedPanel(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(16, 18, 16, 18));
 
@@ -102,9 +114,29 @@ public class ResultsPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 210, 100, 110, 100, 100, 110);
+        Theme.setColumnWidths(table, 190, 95, 100, 95, 95, 100);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel buildChartCard() {
+        RoundedPanel card = new RoundedPanel(new BorderLayout(0, 8));
+        card.setBorder(new EmptyBorder(16, 16, 10, 16));
+        card.setPreferredSize(new Dimension(360, 10));
+
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        JLabel title = Theme.subheading("Average wait per hour");
+        title.setAlignmentX(LEFT_ALIGNMENT);
+        chartCaption.setAlignmentX(LEFT_ALIGNMENT);
+        header.add(title);
+        header.add(Box.createVerticalStrut(2));
+        header.add(chartCaption);
+
+        card.add(header, BorderLayout.NORTH);
+        card.add(chart, BorderLayout.CENTER);
         return card;
     }
 
@@ -155,6 +187,30 @@ public class ResultsPanel extends JPanel implements Refreshable {
                 record.stat("ridesCompleted") / Math.max(1, record.stat("arrivals"))));
 
         verdictLabel.setText(verdict(record));
+        showIntervals(record);
+    }
+
+    private void showIntervals(RunRecord record) {
+        if (record.getIntervals().isEmpty()) {
+            chart.setEmptyMessage("This run was saved before hourly data was recorded.");
+            chart.setBuckets(List.of());
+            chartCaption.setText("no hourly data");
+            return;
+        }
+        chart.setBuckets(record.getIntervals());
+        TimeBucket peak = null;
+        for (TimeBucket bucket : record.getIntervals()) {
+            if (bucket.getWaitSamples() > 0
+                    && (peak == null || bucket.getAverageWait() > peak.getAverageWait())) {
+                peak = bucket;
+            }
+        }
+        if (peak == null) {
+            chartCaption.setText("no guests queued");
+        } else {
+            chartCaption.setText(String.format("peak %dh-%dh, %.1f min", peak.getIndex(),
+                    peak.getIndex() + 1, peak.getAverageWait()));
+        }
     }
 
     /**

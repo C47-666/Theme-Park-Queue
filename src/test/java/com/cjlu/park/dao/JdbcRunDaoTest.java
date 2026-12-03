@@ -5,6 +5,7 @@ import com.cjlu.park.db.DatabaseException;
 import com.cjlu.park.db.SchemaBootstrap;
 import com.cjlu.park.engine.RunConfig;
 import com.cjlu.park.model.RideStats;
+import com.cjlu.park.model.TimeBucket;
 import com.cjlu.park.model.RunSummary;
 import com.cjlu.park.persist.RunRecord;
 import org.junit.After;
@@ -138,6 +139,45 @@ public class JdbcRunDaoTest {
             assertEquals(0, countRideResults("R003"));
         } catch (SQLException e) {
             fail("could not count the per-ride rows: " + e.getMessage());
+        }
+    }
+
+    @Test
+    public void hourlySlicesSurviveTheRoundTrip() {
+        RunRecord record = record("R020", "FIFO", 8.0, LocalDateTime.of(2026, 12, 1, 18, 0));
+        record.getIntervals().add(new TimeBucket(0, 160, 140, 6, 146, 1100));
+        record.getIntervals().add(new TimeBucket(1, 190, 175, 9, 184, 1930));
+        dao.save(record);
+
+        RunRecord loaded = dao.findByRunId("R020").orElseThrow();
+
+        assertEquals(2, loaded.getIntervals().size());
+        TimeBucket first = loaded.getIntervals().get(0);
+        assertEquals(0, first.getIndex());
+        assertEquals(160, first.getArrivals());
+        assertEquals(140, first.getBoarded());
+        assertEquals(1100.0 / 146, first.getAverageWait(), 0.001);
+        assertEquals(175, loaded.getIntervals().get(1).getBoarded());
+    }
+
+    @Test
+    public void deletingARunAlsoDeletesItsHourlySlices() throws SQLException {
+        RunRecord record = record("R021", "FIFO", 9.0, LocalDateTime.of(2026, 12, 1, 19, 0));
+        record.getIntervals().add(new TimeBucket(0, 10, 9, 0, 9, 45));
+        dao.save(record);
+
+        assertTrue(dao.delete("R021"));
+        assertEquals(0, countRows("run_buckets", "R021"));
+    }
+
+    private int countRows(String table, String runId) throws SQLException {
+        try (java.sql.Connection connection = database.openConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT COUNT(*) FROM " + table + " WHERE run_id = ?")) {
+            statement.setString(1, runId);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? rows.getInt(1) : 0;
+            }
         }
     }
 

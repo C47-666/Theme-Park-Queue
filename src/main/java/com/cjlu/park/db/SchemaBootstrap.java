@@ -66,6 +66,19 @@ public final class SchemaBootstrap {
             + " CONSTRAINT fk_ride_results_run FOREIGN KEY (run_id) REFERENCES runs (run_id)"
             + " ON DELETE CASCADE)";
 
+    private static final String CREATE_RUN_BUCKETS =
+            "CREATE TABLE run_buckets ("
+            + " run_id VARCHAR(40) NOT NULL,"
+            + " bucket_index INTEGER NOT NULL,"
+            + " arrivals INTEGER NOT NULL,"
+            + " boarded INTEGER NOT NULL,"
+            + " abandoned INTEGER NOT NULL,"
+            + " wait_samples INTEGER NOT NULL,"
+            + " total_wait BIGINT NOT NULL,"
+            + " CONSTRAINT pk_run_buckets PRIMARY KEY (run_id, bucket_index),"
+            + " CONSTRAINT fk_run_buckets_run FOREIGN KEY (run_id) REFERENCES runs (run_id)"
+            + " ON DELETE CASCADE)";
+
     private final Database database;
     private final RideDao rideDao;
 
@@ -89,6 +102,9 @@ public final class SchemaBootstrap {
             }
             if (!tableExists(connection, "RUNS")) {
                 execute(connection, CREATE_RUNS);
+            }
+            if (!tableExists(connection, "RUN_BUCKETS")) {
+                execute(connection, CREATE_RUN_BUCKETS);
             }
             if (!tableExists(connection, "RIDE_RESULTS")) {
                 execute(connection, CREATE_RIDE_RESULTS);

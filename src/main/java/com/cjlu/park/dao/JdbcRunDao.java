@@ -5,6 +5,7 @@ import com.cjlu.park.db.DatabaseException;
 import com.cjlu.park.engine.RunConfig;
 import com.cjlu.park.model.RideStats;
 import com.cjlu.park.model.RunSummary;
+import com.cjlu.park.model.TimeBucket;
 import com.cjlu.park.persist.RunRecord;
 
 import java.sql.Connection;
@@ -39,6 +40,14 @@ public class JdbcRunDao implements RunDao {
             "INSERT INTO ride_results (run_id, ride_name, boarded, abandoned, wait_samples,"
             + " total_wait, max_wait, utilisation) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
 
+    private static final String INSERT_BUCKET =
+            "INSERT INTO run_buckets (run_id, bucket_index, arrivals, boarded, abandoned,"
+            + " wait_samples, total_wait) VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+    private static final String SELECT_BUCKET =
+            "SELECT bucket_index, arrivals, boarded, abandoned, wait_samples, total_wait"
+            + " FROM run_buckets WHERE run_id = ? ORDER BY bucket_index";
+
     private static final String SELECT_RUN =
             "SELECT run_id, park_name, policy_name, arrival_name, seed, open_minute, close_minute,"
             + " arrival_rate, finished_at, arrivals, average_wait, max_wait, rides_completed,"
@@ -62,6 +71,7 @@ public class JdbcRunDao implements RunDao {
             try {
                 insertRun(connection, record);
                 insertRideResults(connection, record);
+                insertBuckets(connection, record);
                 connection.commit();
             } catch (SQLException e) {
                 connection.rollback();
@@ -115,6 +125,25 @@ public class JdbcRunDao implements RunDao {
         }
     }
 
+    private void insertBuckets(Connection connection, RunRecord record) throws SQLException {
+        if (record.getIntervals().isEmpty()) {
+            return;
+        }
+        try (PreparedStatement statement = connection.prepareStatement(INSERT_BUCKET)) {
+            for (TimeBucket bucket : record.getIntervals()) {
+                statement.setString(1, record.getRunId());
+                statement.setInt(2, bucket.getIndex());
+                statement.setInt(3, bucket.getArrivals());
+                statement.setInt(4, bucket.getBoarded());
+                statement.setInt(5, bucket.getAbandoned());
+                statement.setInt(6, bucket.getWaitSamples());
+                statement.setLong(7, bucket.getTotalWait());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
     @Override
     public List<RunSummary> findAll() {
         String sql = SELECT_RUN + " ORDER BY finished_at DESC, run_id DESC";
@@ -154,6 +183,7 @@ public class JdbcRunDao implements RunDao {
                 record.getStats().put("leftWithoutRiding",
                         (double) summary.getLeftWithoutRiding());
                 loadRideStats(connection, record);
+                loadBuckets(connection, record);
                 return Optional.of(record);
             }
         } catch (SQLException e) {
@@ -175,6 +205,23 @@ public class JdbcRunDao implements RunDao {
                             rows.getInt("max_wait"),
                             rows.getDouble("utilisation"));
                     record.getRideStats().put(stats.getRideName(), stats);
+                }
+            }
+        }
+    }
+
+    private void loadBuckets(Connection connection, RunRecord record) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_BUCKET)) {
+            statement.setString(1, record.getRunId());
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    record.getIntervals().add(new TimeBucket(
+                            rows.getInt("bucket_index"),
+                            rows.getInt("arrivals"),
+                            rows.getInt("boarded"),
+                            rows.getInt("abandoned"),
+                            rows.getInt("wait_samples"),
+                            rows.getLong("total_wait")));
                 }
             }
         }

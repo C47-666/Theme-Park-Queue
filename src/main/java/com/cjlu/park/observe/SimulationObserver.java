@@ -16,6 +16,14 @@ import java.util.List;
  */
 public interface SimulationObserver {
 
+    /**
+     * Called once for every simulated minute, before anything happens in it.
+     * Collectors use it as a time stamp for events that do not carry a minute of
+     * their own, such as a boarding.
+     */
+    default void onMinuteStarted(int minute) {
+    }
+
     void onVisitorArrived(Visitor visitor);
 
     void onBatchLoaded(Ride ride, List<Visitor> batch);

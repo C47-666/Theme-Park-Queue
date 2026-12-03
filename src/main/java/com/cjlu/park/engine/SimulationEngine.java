@@ -131,6 +131,10 @@ public class SimulationEngine {
             ride.setOpen(ride.isWithinSchedule(now));
         }
 
+        for (SimulationObserver observer : new ArrayList<>(observers)) {
+            observer.onMinuteStarted(now);
+        }
+
         // 1. New guests enter the park (FR-7).
         spawnVisitors(now);
 

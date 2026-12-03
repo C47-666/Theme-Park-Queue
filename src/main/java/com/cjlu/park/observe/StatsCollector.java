@@ -5,6 +5,7 @@ import com.cjlu.park.domain.Visitor;
 import com.cjlu.park.engine.Park;
 import com.cjlu.park.engine.RunConfig;
 import com.cjlu.park.model.RideStats;
+import com.cjlu.park.model.TimeBucket;
 import com.cjlu.park.persist.RunRecord;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Aggregates the metrics reported by the engine, both for the whole park and for
@@ -26,8 +28,10 @@ public class StatsCollector implements SimulationObserver {
     private final Map<String, Integer> throughput = new LinkedHashMap<>();
     private final Map<String, RideStats> perRide = new LinkedHashMap<>();
     private final List<Visitor> arrived = new ArrayList<>();
+    private final Map<Integer, TimeBucket> buckets = new TreeMap<>();
     private int arrivals;
     private long totalWait;
+    private int currentMinute;
 
     public StatsCollector(Park park, RunConfig config) {
         this.park = park;
@@ -38,9 +42,15 @@ public class StatsCollector implements SimulationObserver {
     }
 
     @Override
+    public void onMinuteStarted(int minute) {
+        this.currentMinute = minute;
+    }
+
+    @Override
     public void onVisitorArrived(Visitor visitor) {
         arrivals++;
         arrived.add(visitor);
+        bucketFor(visitor.getArrivalMinute()).recordArrival();
     }
 
     @Override
@@ -50,6 +60,7 @@ public class StatsCollector implements SimulationObserver {
         if (stats != null) {
             stats.recordBoarded(batch.size());
         }
+        bucketFor(currentMinute).recordBoarded(batch.size());
         // Kept up to date while the day runs, so the live screen does not show
         // 0% until the closing minute.
         applyUtilisation();
@@ -67,6 +78,7 @@ public class StatsCollector implements SimulationObserver {
         if (stats != null) {
             stats.recordWait(waitedMin);
         }
+        bucketFor(currentMinute).recordWait(waitedMin);
     }
 
     @Override
@@ -76,6 +88,18 @@ public class StatsCollector implements SimulationObserver {
         if (stats != null) {
             stats.recordAbandoned(waitedMin);
         }
+        bucketFor(currentMinute).recordAbandoned(waitedMin);
+    }
+
+    /** Bucket for a minute of the day, created on first use. */
+    private TimeBucket bucketFor(int minute) {
+        int index = Math.max(0, (minute - config.getOpenMinute()) / TimeBucket.MINUTES);
+        return buckets.computeIfAbsent(index, TimeBucket::new);
+    }
+
+    /** Slices recorded so far, in order; used by the live chart. */
+    public java.util.List<TimeBucket> getBuckets() {
+        return new ArrayList<>(buckets.values());
     }
 
     private void recordGlobalWait(int waitedMin) {
@@ -95,6 +119,7 @@ public class StatsCollector implements SimulationObserver {
         }
         applyUtilisation();
         record.getRideStats().putAll(perRide);
+        fillIntervals(record);
     }
 
     /**
@@ -121,6 +146,18 @@ public class StatsCollector implements SimulationObserver {
             // reports a utilisation of zero.
             double used = seatsOffered == 0 ? 0 : stats.getBoarded() / (double) seatsOffered;
             stats.setUtilisation(Math.min(1.0, used));
+        }
+    }
+
+    /**
+     * Pads the recorded slices to the full length of the day, so a quiet hour
+     * still appears on the chart instead of vanishing.
+     */
+    private void fillIntervals(RunRecord record) {
+        int total = Math.max(1,
+                (int) Math.ceil(config.getDayLength() / (double) TimeBucket.MINUTES));
+        for (int i = 0; i < total; i++) {
+            record.getIntervals().add(buckets.getOrDefault(i, new TimeBucket(i)));
         }
     }
 

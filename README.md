@@ -22,7 +22,7 @@ The project is a standard Maven project. It needs a JDK 17 or newer and nothing
 else — no database server, no manual schema, no extra JAR files.
 
 ```
-./mvnw clean test        # build and run all 89 tests
+./mvnw clean test        # build and run all 97 tests
 ./mvnw exec:java         # start the graphical application
 ./mvnw exec:java -Dexec.args="--console"   # start the console interface instead
 ```
@@ -72,19 +72,20 @@ Apache Derby, embedded mode, JDBC, reached only through the DAO layer.
 | `rides` | ride configuration edited on the Rides screen: capacity, restrictions, whether it runs today and its opening window; read at the start of every run |
 | `runs` | one row per simulated day: settings, seed, finish time, headline figures |
 | `ride_results` | per-ride figures of a run, foreign key to `runs` with cascade delete |
+| `run_buckets` | one row per hour of a run: arrivals, boardings, abandoned guests and waiting time, used by the hourly chart |
 
 The bootstrap also upgrades a database created by the previous version: if the
 `rides` table has no operating-window columns yet they are added on start-up, so
 an existing park keeps its data without a manual migration.
 
 Reads: rides by name/id, all rides, run history (newest first), one run with its
-per-ride rows, average wait grouped by policy, run count.
-Writes: insert/update/delete ride, insert run with its per-ride rows (one
-transaction), delete run.
+per-ride and per-hour rows, average wait grouped by policy, run count.
+Writes: insert/update/delete ride, insert run with its per-ride and per-hour rows
+(one transaction), delete run.
 
 ## Tests
 
-`./mvnw test` runs 89 JUnit 4 cases. The ones written for Project 2:
+`./mvnw test` runs 97 JUnit 4 cases. The ones written for Project 2:
 
 | Test class | Covers |
 | --- | --- |
@@ -95,6 +96,8 @@ transaction), delete run.
 | `CsvExporterTest` | one row per ride, quoting of names with commas |
 | `RideDefinitionTest` | name/capacity/window boundaries before SQL is reached |
 | `RideScheduleTest` | a ride only boards inside its window; utilisation uses open minutes |
+| `TimeBucketTest` | hourly averages, labels and padding of the series |
+| `HourlyMetricsTest` | the hourly slices add up to the daily totals |
 | `RunFilterTest` | history filter by policy and free-text search |
 
 ### One defect found and fixed
