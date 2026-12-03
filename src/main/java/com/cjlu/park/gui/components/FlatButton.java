@@ -46,7 +46,7 @@ public class FlatButton extends JButton {
         super(text);
         this.kind = kind;
         setFont(Theme.bold(13));
-        setForeground(kind == Kind.SECONDARY ? Theme.PRIMARY : Color.WHITE);
+        setForeground(kind == Kind.SECONDARY ? Theme.CYAN : Color.WHITE);
         setOpaque(false);
         setContentAreaFilled(false);
         setBorderPainted(false);
@@ -117,7 +117,7 @@ public class FlatButton extends JButton {
                     w - 1, height - 1, radius, radius));
         }
 
-        Color base = isEnabled() ? fill() : new Color(210, 222, 238, 120);
+        Color base = isEnabled() ? fill() : new Color(0x2A, 0x35, 0x52, 150);
         Color fill = isEnabled() ? mix(base, lighter(base), h * 0.55f) : base;
         Shape shape = new RoundRectangle2D.Float(0, h, w, height - h * 2, radius, radius);
 
@@ -185,7 +185,7 @@ public class FlatButton extends JButton {
         }
 
         g2.setColor(kind == Kind.SECONDARY
-                ? new Color(0x9C, 0xB4, 0xD6, 190) : new Color(0x1F, 0x5C, 0xA0, 140));
+                ? new Color(0x3D, 0xE0, 0xF0, 130) : new Color(0x3D, 0xE0, 0xF0, 170));
         g2.draw(shape);
 
         g2.setFont(getFont());
@@ -194,7 +194,7 @@ public class FlatButton extends JButton {
         int x = (getWidth() - metrics.stringWidth(text)) / 2;
         int y = (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2 - (int) h;
         g2.setColor(isEnabled()
-                ? (kind == Kind.SECONDARY ? Theme.PRIMARY : Color.WHITE)
+                ? (kind == Kind.SECONDARY ? Theme.CYAN : Color.WHITE)
                 : Theme.MUTED);
         g2.drawString(text, x, y);
         g2.dispose();
@@ -229,7 +229,7 @@ public class FlatButton extends JButton {
             case DANGER:
                 return Theme.DANGER;
             case SECONDARY:
-                return new Color(255, 255, 255, 205);
+                return new Color(0x1D, 0x28, 0x48, 235);
             default:
                 return Theme.PRIMARY;
         }

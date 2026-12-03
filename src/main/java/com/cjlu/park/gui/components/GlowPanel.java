@@ -94,26 +94,36 @@ public class GlowPanel extends JPanel {
         int dy = (int) ((at.y - h / 2f) * 0.10f);
 
         g2.setPaint(new LinearGradientPaint(dx, dy, w + dx, h + dy,
-                new float[]{0f, 0.48f, 1f},
-                new Color[]{new Color(0x79A9E2), new Color(0xEDF6FF), new Color(0x9BBDEA)},
+                new float[]{0f, 0.55f, 1f},
+                new Color[]{new Color(0x0C, 0x11, 0x24), new Color(0x12, 0x1B, 0x38),
+                        new Color(0x0A, 0x0E, 0x1C)},
                 MultipleGradientPaint.CycleMethod.NO_CYCLE));
         g2.fillRect(0, 0, w, h);
 
-        glow(g2, new Point((int) (w * 0.12), (int) (h * 0.06)), w * 0.55f,
-                new Color(255, 255, 255, 135));
-        glow(g2, new Point((int) (w * 0.94), (int) (h * 0.72)), h * 0.85f,
-                new Color(0x6F, 0xA8, 0xE8, 105));
-        glow(g2, new Point((int) (w * 0.48), (int) (h * 0.52)), h * 0.60f,
-                new Color(255, 255, 255, 80));
+        // A faint engineering grid gives the dark scene its depth.
+        g2.setColor(new Color(0x3D, 0xE0, 0xF0, 12));
+        for (int x = 0; x < w; x += 44) {
+            g2.draw(new java.awt.geom.Line2D.Float(x, 0, x, h));
+        }
+        for (int y = 0; y < h; y += 44) {
+            g2.draw(new java.awt.geom.Line2D.Float(0, y, w, y));
+        }
 
-        ribbon(g2, w, h, 1.22f, 70f, new Color(255, 255, 255, 95));
-        ribbon(g2, w, h, 1.30f, 14f, new Color(255, 255, 255, 180));
-        ribbon(g2, w, h, 1.40f, 36f, new Color(255, 255, 255, 110));
+        glow(g2, new Point((int) (w * 0.18), (int) (h * 0.08)), w * 0.60f,
+                new Color(0x3D, 0xE0, 0xF0, 34));
+        glow(g2, new Point((int) (w * 0.92), (int) (h * 0.70)), h * 0.85f,
+                new Color(0xA7, 0x6B, 0xFF, 46));
+        glow(g2, new Point((int) (w * 0.55), (int) (h * 0.45)), h * 0.55f,
+                new Color(0x4A, 0x9E, 0xFF, 28));
+
+        ribbon(g2, w, h, 1.22f, 54f, new Color(0x4A, 0x9E, 0xFF, 34));
+        ribbon(g2, w, h, 1.30f, 10f, new Color(0x3D, 0xE0, 0xF0, 46));
+        ribbon(g2, w, h, 1.40f, 30f, new Color(0xA7, 0x6B, 0xFF, 30));
 
         float reach = Math.max(240f, Math.min(w, h) * 0.58f);
-        glow(g2, at, reach, new Color(255, 255, 255, (int) (128 * strength)));
-        glow(g2, at, reach * 0.62f, new Color(0x6E, 0xA8, 0xE8, (int) (92 * strength)));
-        glow(g2, at, reach * 0.30f, new Color(0xB9, 0x9A, 0xD8, (int) (46 * strength)));
+        glow(g2, at, reach, new Color(0x4A, 0x9E, 0xFF, (int) (50 * strength)));
+        glow(g2, at, reach * 0.62f, new Color(0x3D, 0xE0, 0xF0, (int) (38 * strength)));
+        glow(g2, at, reach * 0.30f, new Color(0xA7, 0x6B, 0xFF, (int) (30 * strength)));
 
         g2.dispose();
     }

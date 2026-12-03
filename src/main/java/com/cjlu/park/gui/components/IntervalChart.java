@@ -95,7 +95,7 @@ public class IntervalChart extends JPanel {
                     bucket.getAverageWait() / axisMax * plotHeight);
             int x = (int) Math.round(left + i * slot + (slot - barWidth) / 2);
             int y = top + plotHeight - barHeight;
-            Color bar = i == peakIndex ? Theme.PRIMARY : Theme.ACCENT;
+            Color bar = i == peakIndex ? Theme.VIOLET : Theme.CYAN;
             g2.setPaint(new java.awt.GradientPaint(0, y,
                     new Color(Math.min(255, bar.getRed() + 45),
                             Math.min(255, bar.getGreen() + 45),

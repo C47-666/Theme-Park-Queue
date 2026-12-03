@@ -38,22 +38,20 @@ public final class Main {
     public static void configureLookAndFeel() {
         try {
             UIManager.setLookAndFeel("javax.swing.plaf.metal.MetalLookAndFeel");
-            UIManager.put("nimbusBase", new java.awt.Color(0xE4EEFB));
-            UIManager.put("nimbusBlueGrey", new java.awt.Color(0xF7FAFF));
-            UIManager.put("control", new java.awt.Color(0xF7FAFF));
+            UIManager.put("control", new java.awt.Color(0x16, 0x1E, 0x38));
             UIManager.put("text", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("nimbusLightBackground", Color.WHITE);
-            UIManager.put("ComboBox.background", Color.WHITE);
+            UIManager.put("nimbusLightBackground", new java.awt.Color(0x16, 0x1E, 0x38));
+            UIManager.put("ComboBox.background", new java.awt.Color(0x16, 0x1E, 0x38));
             UIManager.put("ComboBox.foreground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("ComboBox.selectionBackground", new java.awt.Color(0xD9E8FA));
+            UIManager.put("ComboBox.selectionBackground", new java.awt.Color(0x24, 0x3B, 0x63));
             UIManager.put("ComboBox.selectionForeground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("ComboBox.buttonBackground", Color.WHITE);
-            UIManager.put("ComboBox.buttonDarkShadow", new java.awt.Color(0x8FA7C7));
-            UIManager.put("ComboBox.buttonHighlight", new java.awt.Color(0x8FA7C7));
-            UIManager.put("ComboBox.buttonShadow", new java.awt.Color(0xB9CDE8));
-            UIManager.put("TextField.background", Color.WHITE);
+            UIManager.put("ComboBox.buttonBackground", new java.awt.Color(0x16, 0x1E, 0x38));
+            UIManager.put("ComboBox.buttonDarkShadow", com.cjlu.park.gui.Theme.MUTED);
+            UIManager.put("ComboBox.buttonHighlight", com.cjlu.park.gui.Theme.MUTED);
+            UIManager.put("ComboBox.buttonShadow", new java.awt.Color(0x35, 0x47, 0x70));
+            UIManager.put("TextField.background", new java.awt.Color(0x16, 0x1E, 0x38));
             UIManager.put("TextField.foreground", com.cjlu.park.gui.Theme.TEXT);
-            UIManager.put("OptionPane.background", new java.awt.Color(0xF7FAFF));
+            UIManager.put("OptionPane.background", new java.awt.Color(0x16, 0x1E, 0x38));
             UIManager.put("Panel.background", com.cjlu.park.gui.Theme.BACKGROUND);
             UIManager.put("OptionPane.messageForeground", com.cjlu.park.gui.Theme.TEXT);
             UIManager.put("OptionPane.foreground", com.cjlu.park.gui.Theme.TEXT);

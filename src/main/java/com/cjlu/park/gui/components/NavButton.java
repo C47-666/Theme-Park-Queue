@@ -84,30 +84,30 @@ public class NavButton extends JButton {
         if (bar > 0f) {
             g2.setPaint(new LinearGradientPaint(0, 0, getWidth(), getHeight(),
                     new float[]{0f, 1f},
-                    new Color[]{new Color(255, 255, 255, (int) (238 * bar)),
-                            new Color(0xD5, 0xE7, 0xFB, (int) (238 * bar))},
+                    new Color[]{new Color(0x23, 0x38, 0x62, (int) (245 * bar)),
+                            new Color(0x1E, 0x2C, 0x50, (int) (245 * bar))},
                     MultipleGradientPaint.CycleMethod.NO_CYCLE));
             g2.fillRoundRect(10, 2, w, h, 12, 12);
         }
         if (fade > 0f) {
-            g2.setColor(new Color(255, 255, 255, (int) (165 * fade * (1f - bar))));
+            g2.setColor(new Color(0x3D, 0xE0, 0xF0, (int) (32 * fade * (1f - bar))));
             g2.fillRoundRect(10, 2, w, h, 12, 12);
         }
         if (fade > 0f && bar < 0.2f) {
-            g2.setColor(new Color(0x6E, 0xA8, 0xE8, (int) (120 * fade)));
+            g2.setColor(new Color(0x3D, 0xE0, 0xF0, (int) (110 * fade)));
             g2.fillRoundRect(10, 12, 2, getHeight() - 24, 2, 2);
         }
         if (bar > 0f) {
             g2.setPaint(new LinearGradientPaint(0, 0, 0, getHeight(),
                     new float[]{0f, 1f},
-                    new Color[]{new Color(0x6E, 0xA8, 0xE8), Theme.PRIMARY},
+                    new Color[]{Theme.CYAN, Theme.VIOLET},
                     MultipleGradientPaint.CycleMethod.NO_CYCLE));
             g2.fillRoundRect(10, 10, (int) (3 + 3 * bar), getHeight() - 20, 3, 3);
         }
 
         g2.setFont(getFont());
-        Color base = selected ? Theme.PRIMARY : Theme.MUTED;
-        g2.setColor(fade > 0f && !selected ? blend(Theme.MUTED, Theme.PRIMARY, fade * 0.55f)
+        Color base = selected ? Theme.CYAN : Theme.MUTED;
+        g2.setColor(fade > 0f && !selected ? blend(Theme.MUTED, Theme.CYAN, fade * 0.7f)
                 : base);
         FontMetrics metrics = g2.getFontMetrics();
         int y = (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2;
