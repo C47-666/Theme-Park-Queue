@@ -39,20 +39,12 @@ public class ComparePanel extends JPanel implements Refreshable {
     private final MainFrame frame;
     private final RunTableModel availableModel = new RunTableModel(
             RunTableModel.Column.RUN_ID,
-            RunTableModel.Column.FINISHED,
             RunTableModel.Column.POLICY,
-            RunTableModel.Column.ARRIVAL,
-            RunTableModel.Column.AVERAGE_WAIT);
-    private final JTable availableTable = new JTable(availableModel);
-
-    private final RunTableModel detailModel = new RunTableModel(
-            RunTableModel.Column.POLICY,
-            RunTableModel.Column.RUN_ID,
             RunTableModel.Column.AVERAGE_WAIT,
             RunTableModel.Column.MAX_WAIT,
             RunTableModel.Column.ARRIVALS,
             RunTableModel.Column.LEFT_WITHOUT);
-    private final JTable detailTable = new JTable(detailModel);
+    private final JTable availableTable = new JTable(availableModel);
 
     private final JPanel policyRow = new JPanel(new java.awt.GridLayout(1, 3, 14, 0));
     private final LineChart lines = new LineChart();
@@ -84,6 +76,11 @@ public class ComparePanel extends JPanel implements Refreshable {
         header.add(title);
         header.add(Box.createVerticalStrut(4));
         header.add(subtitle);
+        header.add(Box.createVerticalStrut(6));
+        recommendation.setFont(Theme.regular(12));
+        recommendation.setForeground(Theme.TEXT);
+        recommendation.setAlignmentX(LEFT_ALIGNMENT);
+        header.add(recommendation);
         return header;
     }
 
@@ -97,7 +94,7 @@ public class ComparePanel extends JPanel implements Refreshable {
 
         JPanel charts = new JPanel(new BorderLayout(14, 0));
         charts.setOpaque(false);
-        charts.setPreferredSize(new Dimension(0, 244));
+        charts.setPreferredSize(new Dimension(0, 230));
         RoundedPanel lineCard = chartCard("Hourly average wait", lines);
         RoundedPanel metricCard = chartCard("Key metrics comparison", metrics);
         metricCard.setPreferredSize(new Dimension(320, 0));
@@ -105,20 +102,10 @@ public class ComparePanel extends JPanel implements Refreshable {
         charts.add(metricCard, BorderLayout.EAST);
         body.add(charts, BorderLayout.CENTER);
 
-        JPanel lower = new JPanel(new BorderLayout(14, 0));
+        JPanel lower = new JPanel(new BorderLayout());
         lower.setOpaque(false);
-        lower.setPreferredSize(new Dimension(0, 214));
-        lower.add(buildDetailCard(), BorderLayout.CENTER);
-
-        RoundedPanel tip = new RoundedPanel(new BorderLayout(0, 10));
-        tip.setBorder(new EmptyBorder(16, 18, 16, 18));
-        tip.setPreferredSize(new Dimension(320, 0));
-        tip.add(Theme.subheading("Recommendation"), BorderLayout.NORTH);
-        recommendation.setFont(Theme.regular(12));
-        recommendation.setForeground(Theme.TEXT);
-        recommendation.setVerticalAlignment(JLabel.TOP);
-        tip.add(recommendation, BorderLayout.CENTER);
-        lower.add(tip, BorderLayout.EAST);
+        lower.setPreferredSize(new Dimension(0, 232));
+        lower.add(buildRunCard(), BorderLayout.CENTER);
         body.add(lower, BorderLayout.SOUTH);
         return body;
     }
@@ -131,20 +118,23 @@ public class ComparePanel extends JPanel implements Refreshable {
         return card;
     }
 
-    private JPanel buildDetailCard() {
+    private JPanel buildRunCard() {
         RoundedPanel card = new RoundedPanel(new BorderLayout(0, 8));
         card.setBorder(new EmptyBorder(12, 16, 12, 16));
 
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(Theme.subheading("Run comparison"), BorderLayout.WEST);
+        top.add(Theme.subheading("Recorded runs"), BorderLayout.WEST);
         selectionHint.setBorder(new EmptyBorder(2, 10, 0, 0));
         top.add(selectionHint, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         FlatButton clear = new FlatButton("Clear", FlatButton.Kind.SECONDARY);
-        clear.addActionListener(event -> availableTable.clearSelection());
+        clear.addActionListener(event -> {
+            availableTable.clearSelection();
+            selectionHint.setText("   Select two or more runs");
+        });
         FlatButton compare = new FlatButton("Compare selected", FlatButton.Kind.PRIMARY);
         compare.addActionListener(event -> compareSelected());
         buttons.add(clear);
@@ -153,19 +143,9 @@ public class ComparePanel extends JPanel implements Refreshable {
         card.add(top, BorderLayout.NORTH);
 
         Theme.styleTable(availableTable);
-        Theme.setColumnWidths(availableTable, 210, 150, 150, 110, 90);
+        Theme.setColumnWidths(availableTable, 200, 220, 95, 95, 85, 120);
         card.add(Theme.scroll(availableTable), BorderLayout.CENTER);
-
-        // The detail table is populated after comparison; it sits below the
-        // selector in a split pane so both tables stay reachable.
-        JPanel holder = new JPanel(new BorderLayout(0, 8));
-        holder.setOpaque(false);
-        holder.add(card, BorderLayout.CENTER);
-        Theme.styleTable(detailTable);
-        Theme.setColumnWidths(detailTable, 150, 190, 100, 95, 105, 110);
-        detailTable.setPreferredScrollableViewportSize(new Dimension(0, 96));
-        holder.add(Theme.scroll(detailTable), BorderLayout.SOUTH);
-        return holder;
+        return card;
     }
 
     private void compareSelected() {
@@ -200,6 +180,9 @@ public class ComparePanel extends JPanel implements Refreshable {
             }
         }
         List<RunSummary> selected = new ArrayList<>(byPolicy.values());
+        if (selected.isEmpty()) {
+            return;
+        }
         RunSummary best = selected.get(0);
         RunSummary worst = selected.get(0);
         for (RunSummary run : selected) {
@@ -212,6 +195,8 @@ public class ComparePanel extends JPanel implements Refreshable {
         }
 
         policyRow.removeAll();
+        policyRow.setLayout(new java.awt.GridLayout(1, Math.max(1,
+                Math.min(3, selected.size())), 14, 0));
         for (int i = 0; i < selected.size() && i < PALETTE.length; i++) {
             RunSummary run = selected.get(i);
             policyRow.add(new PolicyCard(shorten(run.getPolicyName()),
@@ -235,12 +220,16 @@ public class ComparePanel extends JPanel implements Refreshable {
         lines.setSeries(series);
         metrics.setItems(bars);
 
-        detailModel.setRuns(selected);
-        selectionHint.setText("   " + selected.size() + " runs compared");
+        selectionHint.setText("   " + selected.size()
+                + (selected.size() == 1 ? " run shown" : " runs compared"));
+        if (selected.size() == 1) {
+            recommendation.setText("<html><body style='color:#EAF0FF'>"
+                    + "Only one queue policy recorded - run another one to compare.</body></html>");
+            return;
+        }
         recommendation.setText(String.format(
-                "<html><body style='color:#EAF0FF'>%s has the lowest average wait (%.1f min) "
-                        + "and %.0f%% seat use, %.1f min better than %s. "
-                        + "Choose it when guests care most about short queues.</body></html>",
+                "<html><body style='color:#EAF0FF'><b>%s</b>: lowest average wait %.1f min, "
+                        + "%.0f%% seat use, %.1f min better than %s.</body></html>",
                 shorten(best.getPolicyName()), best.getAverageWait(), seatUse(best),
                 worst.getAverageWait() - best.getAverageWait(),
                 shorten(worst.getPolicyName())));
@@ -293,8 +282,8 @@ public class ComparePanel extends JPanel implements Refreshable {
                 peak = bucket;
             }
         }
-        return peak == null ? "-" : String.format("%02d:00-%02d:00",
-                9 + peak.getIndex(), 10 + peak.getIndex());
+        return peak == null ? "-" : String.format("%dh-%dh",
+                peak.getIndex(), peak.getIndex() + 1);
     }
 
     private static String shorten(String policy) {
@@ -310,14 +299,22 @@ public class ComparePanel extends JPanel implements Refreshable {
         for (int row = 0; row < availableModel.getRowCount(); row++) {
             RunSummary run = availableModel.getRun(row);
             if (runIds.contains(run.getRunId())) {
-                availableTable.addRowSelectionInterval(row, row);
+                int viewRow = availableTable.convertRowIndexToView(row);
+                if (viewRow >= 0) {
+                    availableTable.addRowSelectionInterval(viewRow, viewRow);
+                }
                 chosen.add(run);
             }
         }
-        if (chosen.size() >= 2) {
+        if (chosen.size() >= 1) {
             render(chosen);
         } else {
-            selectionHint.setText("   Select one more run to compare");
+            policyRow.removeAll();
+            policyRow.revalidate();
+            lines.setSeries(List.of());
+            metrics.setItems(List.of());
+            selectionHint.setText("   Select one or more runs to compare");
+            recommendation.setText(" ");
         }
     }
 
@@ -325,21 +322,22 @@ public class ComparePanel extends JPanel implements Refreshable {
     public void onShow() {
         List<RunSummary> runs = frame.getService().history();
         availableModel.setRuns(runs);
-        if (runs.size() < 2) {
-            detailModel.setRuns(List.of());
+        availableTable.clearSelection();
+        if (runs.isEmpty()) {
             policyRow.removeAll();
             policyRow.revalidate();
             lines.setSeries(List.of());
             metrics.setItems(List.of());
-            selectionHint.setText("Record at least two runs to compare policies");
-            recommendation.setText("Start a simulation, or run all three policies at once, to see a comparison here.");
+            selectionHint.setText("   No runs stored yet");
+            recommendation.setText("<html><body style='color:#EAF0FF'>"
+                    + "Start a simulation, or run all three policies, to see a comparison."
+                    + "</body></html>");
             return;
         }
 
-        // Opening the screen should show a comparison straight away. Preselect
-        // the newest runs so the charts are populated without an extra click;
-        // the planner can still change the selection and press Compare selected.
-        availableTable.clearSelection();
+        // Opening the screen should show a comparison straight away. One run
+        // per policy is enough for the cards; the planner can still change the
+        // selection and press Compare selected.
         List<RunSummary> initial = new ArrayList<>();
         for (int i = 0; i < runs.size() && initial.size() < 3; i++) {
             RunSummary run = runs.get(i);
@@ -347,15 +345,11 @@ public class ComparePanel extends JPanel implements Refreshable {
                     r -> r.getPolicyName().equals(run.getPolicyName()));
             if (!already) {
                 initial.add(run);
-                int row = i;
-                availableTable.addRowSelectionInterval(row, row);
+                int viewRow = availableTable.convertRowIndexToView(i);
+                if (viewRow >= 0) {
+                    availableTable.addRowSelectionInterval(viewRow, viewRow);
+                }
             }
-        }
-        if (initial.size() < 2) {
-            initial = runs.subList(0, 2);
-            availableTable.clearSelection();
-            availableTable.addRowSelectionInterval(0, 0);
-            availableTable.addRowSelectionInterval(1, 1);
         }
         render(initial);
     }

@@ -19,7 +19,7 @@ public class RunTableModel extends AbstractTableModel {
         RUN_ID("Run"),
         FINISHED("Finished"),
         POLICY("Queue policy"),
-        ARRIVAL("Arrivals"),
+        ARRIVAL("Arrival pattern"),
         ARRIVALS("Guests"),
         AVERAGE_WAIT("Avg wait"),
         MAX_WAIT("Max wait"),

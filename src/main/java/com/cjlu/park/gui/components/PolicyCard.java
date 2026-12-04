@@ -118,7 +118,7 @@ public class PolicyCard extends JComponent {
         g2.drawLine(cx - 5, 20, cx, 24);
         g2.drawLine(cx, 24, cx + 5, 20);
 
-        String[] captions = {"Avg wait", "Abandon rate", "Seat utilization", "Peak hour"};
+        String[] captions = {"Avg wait", "Abandon", "Seat use", "Peak hour"};
         String[] values = {avgWait, abandonRate, seatUse, peakHour};
         int cols = 4;
         int colW = (w - 24) / cols;

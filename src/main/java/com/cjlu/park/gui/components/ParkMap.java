@@ -89,6 +89,8 @@ public class ParkMap extends JComponent {
                 int index = hitTest(event.getPoint());
                 if (index != hovered) {
                     hovered = index;
+                    setToolTipText(index >= 0 && index < nodes.size()
+                            ? nodes.get(index).name : null);
                     repaint();
                 }
             }
@@ -163,6 +165,10 @@ public class ParkMap extends JComponent {
         return -1;
     }
 
+    private static String shorten(String name) {
+        return name.length() <= 18 ? name : name.substring(0, 17) + "\u2026";
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
@@ -182,7 +188,8 @@ public class ParkMap extends JComponent {
             float lx = bounds.x + LABELS[i][0] * bounds.width;
             float ly = bounds.y + LABELS[i][1] * bounds.height;
             boolean isRide = i < nodes.size();
-            String label = isRide ? nodes.get(i).name : landmarks[(i - nodes.size()) % landmarks.length];
+            String label = isRide ? shorten(nodes.get(i).name)
+                    : landmarks[(i - nodes.size()) % landmarks.length];
             Color glow = isRide ? nodes.get(i).glow : Theme.CYAN;
             boolean active = i == hovered;
 

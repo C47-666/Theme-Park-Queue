@@ -105,10 +105,10 @@ public class DashboardPanel extends JPanel implements Refreshable {
         row.add(numbered("Live Metrics", "Hourly waiting time through the day.",
                 "2", RouteIcon.Glyph.LIVE, MiniBars.Style.WAVE, 17,
                 () -> frame.show(MainFrame.LIVE)));
-        row.add(numbered("Run History", "FIFO / VIP / FastPass, side by side.",
+        row.add(numbered("Run History", "Every saved day, newest first.",
                 "5", RouteIcon.Glyph.HISTORY, MiniBars.Style.WAVE, 23,
                 () -> frame.show(MainFrame.HISTORY)));
-        row.add(numbered("Compare Runs", "Opening hours and height limits.",
+        row.add(numbered("Compare Runs", "FIFO, VIP and FastPass, side by side.",
                 "6", RouteIcon.Glyph.COMPARE, MiniBars.Style.BARS, 29,
                 () -> frame.show(MainFrame.COMPARE)));
         bottom.add(row, BorderLayout.CENTER);
@@ -174,14 +174,14 @@ public class DashboardPanel extends JPanel implements Refreshable {
         }
 
         double totalWait = 0;
-        int samples = 0;
         int abandoned = 0;
         int arrivals = 0;
         double utilisation = 0;
         int utilCount = 0;
         for (com.cjlu.park.model.RunSummary run : service.history()) {
-            totalWait += run.getAverageWait();
-            samples++;
+            // Weight each run by its crowd, otherwise a ten-guest run counts as
+            // much as a full day.
+            totalWait += run.getAverageWait() * run.getArrivals();
             abandoned += run.getLeftWithoutRiding();
             arrivals += run.getArrivals();
         }
@@ -192,7 +192,7 @@ public class DashboardPanel extends JPanel implements Refreshable {
             }
         }
 
-        kpis.setValues(samples == 0 ? 0 : totalWait / samples, bestWait,
+        kpis.setValues(arrivals == 0 ? 0 : totalWait / arrivals, bestWait,
                 utilCount == 0 ? 0 : utilisation / utilCount,
                 arrivals == 0 ? 0 : abandoned * 100.0 / arrivals);
         gauge.setText("Lowest", "Average Wait", bestPolicy);
@@ -203,7 +203,7 @@ public class DashboardPanel extends JPanel implements Refreshable {
     /** Four headline figures in one row. */
     private static class KpiStrip extends JPanel {
         private final JLabel[] values = new JLabel[4];
-        private final String[] captions = {"Avg Wait", "VIP Best", "Seat Utilization", "Abandon Rate"};
+        private final String[] captions = {"Avg Wait", "Best Avg", "Seat Utilization", "Abandon Rate"};
         private final String[] suffixes = {" min", " min", "%", "%"};
 
         KpiStrip() {

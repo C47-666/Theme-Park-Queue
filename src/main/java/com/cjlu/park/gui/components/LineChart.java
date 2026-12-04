@@ -94,7 +94,8 @@ public class LineChart extends JComponent {
             g2.drawString(label, area.x - metrics.stringWidth(label) - 8, y + 4);
         }
 
-        // X labels: the simulated day starts at nine in the morning.
+        // X labels use the same relative hour scale as the result screen, so
+        // "3h" always means the fourth hour of the simulated day.
         int count = 1;
         for (Series line : series) {
             count = Math.max(count, line.values.size());
@@ -102,7 +103,7 @@ public class LineChart extends JComponent {
         g2.setColor(Theme.MUTED);
         for (int i = 0; i < count; i += Math.max(1, count / 6)) {
             int x = area.x + (count == 1 ? 0 : (int) (area.width * i / (double) (count - 1)));
-            String label = String.format("%02d:00", 9 + i);
+            String label = i + "h";
             g2.drawString(label, x - metrics.stringWidth(label) / 2f, area.y + area.height + 18);
         }
 

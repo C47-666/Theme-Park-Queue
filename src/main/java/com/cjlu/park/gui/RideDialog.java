@@ -93,8 +93,9 @@ public class RideDialog extends JDialog {
             openBox.setSelected(existing.isOpen());
             boolean allDay = existing.isOpenAllDay();
             allDayBox.setSelected(allDay);
-            openMinuteSpinner.setValue(allDay ? 0 : existing.getOpenMinute());
-            closeMinuteSpinner.setValue(allDay ? 600 : Math.min(720, existing.getCloseMinute()));
+            openMinuteSpinner.setValue(allDay ? 0 : Math.min(690, existing.getOpenMinute()));
+            closeMinuteSpinner.setValue(allDay ? 600 : Math.max(30,
+                    Math.min(720, existing.getCloseMinute())));
         }
         premiumBox.setEnabled(isThrill());
         updateHoursState();
