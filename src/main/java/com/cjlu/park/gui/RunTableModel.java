@@ -25,7 +25,7 @@ public class RunTableModel extends AbstractTableModel {
         MAX_WAIT("Max wait"),
         RIDES("Rides"),
         RIDES_PER_GUEST("Rides/guest"),
-        LEFT_WITHOUT("Left without riding");
+        LEFT_WITHOUT("Left without");
 
         private final String title;
 
