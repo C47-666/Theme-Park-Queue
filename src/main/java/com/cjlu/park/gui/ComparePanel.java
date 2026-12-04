@@ -323,11 +323,40 @@ public class ComparePanel extends JPanel implements Refreshable {
 
     @Override
     public void onShow() {
-        availableModel.setRuns(frame.getService().history());
-        detailModel.setRuns(List.of());
-        lines.setSeries(List.of());
-        metrics.setItems(List.of());
-        selectionHint.setText("Select at least two runs below, then press Compare selected");
-        recommendation.setText("Select two or more runs to see a recommendation.");
+        List<RunSummary> runs = frame.getService().history();
+        availableModel.setRuns(runs);
+        if (runs.size() < 2) {
+            detailModel.setRuns(List.of());
+            policyRow.removeAll();
+            policyRow.revalidate();
+            lines.setSeries(List.of());
+            metrics.setItems(List.of());
+            selectionHint.setText("Record at least two runs to compare policies");
+            recommendation.setText("Start a simulation, or run all three policies at once, to see a comparison here.");
+            return;
+        }
+
+        // Opening the screen should show a comparison straight away. Preselect
+        // the newest runs so the charts are populated without an extra click;
+        // the planner can still change the selection and press Compare selected.
+        availableTable.clearSelection();
+        List<RunSummary> initial = new ArrayList<>();
+        for (int i = 0; i < runs.size() && initial.size() < 3; i++) {
+            RunSummary run = runs.get(i);
+            boolean already = initial.stream().anyMatch(
+                    r -> r.getPolicyName().equals(run.getPolicyName()));
+            if (!already) {
+                initial.add(run);
+                int row = i;
+                availableTable.addRowSelectionInterval(row, row);
+            }
+        }
+        if (initial.size() < 2) {
+            initial = runs.subList(0, 2);
+            availableTable.clearSelection();
+            availableTable.addRowSelectionInterval(0, 0);
+            availableTable.addRowSelectionInterval(1, 1);
+        }
+        render(initial);
     }
 }
