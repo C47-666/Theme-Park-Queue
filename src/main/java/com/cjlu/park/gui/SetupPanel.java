@@ -17,6 +17,7 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -29,7 +30,7 @@ import java.awt.Insets;
  */
 public class SetupPanel extends JPanel implements Refreshable {
 
-    private static final int LABEL_COLUMN = 200;
+    private static final int LABEL_COLUMN = 196;
 
     private final MainFrame frame;
 
@@ -50,9 +51,9 @@ public class SetupPanel extends JPanel implements Refreshable {
 
     public SetupPanel(MainFrame frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(0, 18));
+        setLayout(new BorderLayout(0, 12));
         setOpaque(false);
-        setBorder(new EmptyBorder(28, 30, 24, 30));
+        setBorder(new EmptyBorder(20, 26, 16, 26));
 
         add(buildHeader(), BorderLayout.NORTH);
         add(buildForm(), BorderLayout.CENTER);
@@ -79,7 +80,7 @@ public class SetupPanel extends JPanel implements Refreshable {
         JLabel title = Theme.heading("New simulation");
         title.setAlignmentX(LEFT_ALIGNMENT);
         JLabel subtitle = Theme.muted(
-                "Set up the day, choose a queue policy, then watch the park minute by minute.");
+                "Set up the day, choose a queue policy, and start a replicable simulation.");
         subtitle.setAlignmentX(LEFT_ALIGNMENT);
 
         header.add(title);
@@ -89,66 +90,85 @@ public class SetupPanel extends JPanel implements Refreshable {
     }
 
     private JPanel buildForm() {
-        RoundedPanel card = new RoundedPanel(new GridBagLayout());
-        card.setBorder(new EmptyBorder(22, 24, 18, 24));
+        RoundedPanel card = new RoundedPanel(new BorderLayout(24, 0));
+        card.setBorder(new EmptyBorder(14, 26, 12, 26));
 
+        JPanel fields = new JPanel(new GridBagLayout());
+        fields.setOpaque(false);
         GridBagConstraints constraints = new GridBagConstraints();
         constraints.anchor = GridBagConstraints.WEST;
-        constraints.insets = new Insets(7, 0, 7, 14);
+        constraints.insets = new Insets(5, 0, 5, 0);
 
         int row = 0;
-        row = addRow(card, constraints, row, "Park name", parkNameField,
-                "shown on the dashboard and stored with every run");
-        row = addRow(card, constraints, row, "Opening day length", dayLengthSpinner,
-                "simulated minutes; 600 is a ten-hour day");
-        row = addRow(card, constraints, row, "Guests arriving per minute", arrivalRateSpinner,
-                "average number of new guests each minute");
-        row = addRow(card, constraints, row, "Random seed", seedField,
-                "the same seed always reproduces the same day");
-        row = addRow(card, constraints, row, "Arrival pattern", arrivalCombo,
-                "Poisson gives the bursty pattern of a real gate");
-        row = addRow(card, constraints, row, "Queue policy", policyCombo,
-                "how the next boarding guest is chosen");
-        row = addRow(card, constraints, row, "FastPass ratio", ratioSpinner,
-                "fast-lane guests admitted per regular guest");
+        row = addRow(fields, constraints, row, "Park name", parkNameField);
+        row = addRow(fields, constraints, row, "Opening day length", dayLengthSpinner);
+        row = addRow(fields, constraints, row, "Guests arriving per minute", arrivalRateSpinner);
+        row = addRow(fields, constraints, row, "Random seed", seedField);
+        row = addRow(fields, constraints, row, "Arrival pattern", arrivalCombo);
+        row = addRow(fields, constraints, row, "Queue policy", policyCombo);
+        row = addRow(fields, constraints, row, "FastPass ratio", ratioSpinner);
 
         constraints.gridx = 0;
         constraints.gridy = row;
-        constraints.gridwidth = 3;
-        constraints.insets = new Insets(16, 0, 0, 0);
+        constraints.gridwidth = 2;
+        constraints.insets = new Insets(14, 0, 0, 0);
         ridesHint.setText(" ");
-        card.add(ridesHint, constraints);
-
-        // Absorb the remaining height so the form stays at the top of the card.
-        JPanel filler = new JPanel();
-        filler.setOpaque(false);
-        constraints.gridy = row + 1;
-        constraints.weighty = 1;
-        constraints.fill = GridBagConstraints.VERTICAL;
-        card.add(filler, constraints);
-
-        JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setOpaque(false);
-        wrapper.add(card, BorderLayout.NORTH);
-        return wrapper;
+        fields.add(ridesHint, constraints);
+        JPanel inner = new JPanel(new BorderLayout(24, 0));
+        inner.setOpaque(false);
+        inner.add(fields, BorderLayout.CENTER);
+        inner.add(buildNotes(), BorderLayout.EAST);
+        card.add(inner, BorderLayout.NORTH);
+        return card;
     }
 
-    private int addRow(JPanel form, GridBagConstraints constraints, int row, String label,
-                       JComponent field, String hint) {
+    /** The short explainer card on the right of the form. */
+    private JPanel buildNotes() {
+        RoundedPanel notes = new RoundedPanel(new GridBagLayout());
+        notes.setBorder(new EmptyBorder(16, 18, 16, 18));
+        notes.setPreferredSize(new Dimension(300, 220));
+        notes.setMaximumSize(new Dimension(300, 220));
+
+        String[] lines = {
+                "Simulation runs minute by minute",
+                "Each guest follows an arrival time and a ride choice",
+                "Queue rules affect wait time and abandonment"
+        };
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridx = 0;
+        gc.anchor = GridBagConstraints.NORTHWEST;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.weightx = 1;
+        gc.insets = new Insets(0, 0, 14, 0);
+        for (int i = 0; i < lines.length; i++) {
+            gc.gridy = i;
+            notes.add(Theme.body("<html><body width=260>\u2022  " + lines[i] + "</body></html>"), gc);
+        }
+        gc.gridy = lines.length;
+        gc.weighty = 1;
+        gc.fill = GridBagConstraints.VERTICAL;
+        JPanel filler = new JPanel();
+        filler.setOpaque(false);
+        notes.add(filler, gc);
+        return notes;
+    }
+
+    private int addRow(JPanel form, GridBagConstraints constraints, int row,
+                       String label, JComponent field) {
         constraints.gridy = row;
         constraints.gridx = 0;
         constraints.weightx = 0;
         constraints.gridwidth = 1;
         JLabel caption = Theme.body(label);
-        caption.setPreferredSize(new java.awt.Dimension(LABEL_COLUMN, 28));
+        caption.setPreferredSize(new Dimension(LABEL_COLUMN, 28));
         form.add(caption, constraints);
 
         constraints.gridx = 1;
-        form.add(field, constraints);
-
-        constraints.gridx = 2;
         constraints.weightx = 1;
-        form.add(Theme.muted(hint), constraints);
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        field.setMaximumSize(new Dimension(240, 32));
+        form.add(field, constraints);
+        constraints.fill = GridBagConstraints.NONE;
         return row + 1;
     }
 
