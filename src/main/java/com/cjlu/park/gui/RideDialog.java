@@ -16,10 +16,12 @@ import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Toolkit;
 import java.awt.Window;
 
 /**
@@ -98,9 +100,13 @@ public class RideDialog extends JDialog {
         updateHoursState();
 
         pack();
-        setSize(Math.max(560, getWidth()), getHeight());
-        setLocationRelativeTo(owner);
+        setSize(Math.max(560, getWidth()), Math.min(getHeight(), 720));
+        // Centre on the screen rather than on the owner: the owner can be on a
+        // different desktop, which would place the dialog out of the user's view.
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        setLocation((screen.width - getWidth()) / 2, (screen.height - getHeight()) / 2);
         setResizable(false);
+        setAlwaysOnTop(true);
     }
 
     private JPanel buildForm() {

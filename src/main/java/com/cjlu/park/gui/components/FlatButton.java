@@ -89,6 +89,7 @@ public class FlatButton extends JButton {
                 }
                 ripple.restart();
             }
+
         });
     }
 

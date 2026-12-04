@@ -44,22 +44,26 @@ public class GlowPanel extends JPanel {
                 && id != MouseEvent.MOUSE_ENTERED && id != MouseEvent.MOUSE_EXITED) {
             return;
         }
-        Component source = (Component) mouse.getSource();
-        Window window = SwingUtilities.windowForComponent(this);
-        if (window == null || SwingUtilities.windowForComponent(source) != window) {
-            return;
+        try {
+            Component source = (Component) mouse.getSource();
+            Window window = SwingUtilities.windowForComponent(this);
+            if (window == null || SwingUtilities.windowForComponent(source) != window) {
+                return;
+            }
+            Point at = SwingUtilities.convertPoint(source, mouse.getPoint(), this);
+            boolean inside = at.x >= 0 && at.y >= 0 && at.x < getWidth() && at.y < getHeight();
+            if (inside && id != MouseEvent.MOUSE_EXITED) {
+                pointer = at;
+                presence.to(1f);
+            } else if (!inside) {
+                pointer = null;
+                presence.to(0.55f);
+            }
+            repaint();
+        } catch (RuntimeException ignored) {
+            // A pointer event from a different hierarchy must never interrupt
+            // AWT dispatch; the glow simply keeps its previous position.
         }
-
-        Point at = SwingUtilities.convertPoint(source, mouse.getPoint(), this);
-        boolean inside = at.x >= 0 && at.y >= 0 && at.x < getWidth() && at.y < getHeight();
-        if (inside && id != MouseEvent.MOUSE_EXITED) {
-            pointer = at;
-            presence.to(1f);
-        } else if (!inside) {
-            pointer = null;
-            presence.to(0.55f);
-        }
-        repaint();
     };
 
     public GlowPanel(LayoutManager layout) {
