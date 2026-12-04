@@ -261,6 +261,14 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         refreshCounts();
         model.fireTableDataChanged();
         frame.refreshStatus();
+        try {
+            // A finished day belongs in the history; without this the Run
+            // history and Compare screens would never see a GUI run.
+            frame.getService().save(result);
+        } catch (RuntimeException e) {
+            Dialogs.error(this, "Run not saved",
+                    "The day finished, but it could not be stored: " + e.getMessage());
+        }
         frame.showResults(result);
     }
 
@@ -341,6 +349,13 @@ public class LiveRunPanel extends JPanel implements Refreshable {
         pausedByNavigation = false;
         timer.start();
         pauseButton.setText("Pause");
+    }
+
+    /** Stops the day clock; called when the window closes. */
+    public void stopTimer() {
+        if (timer != null) {
+            timer.stop();
+        }
     }
 
     @Override

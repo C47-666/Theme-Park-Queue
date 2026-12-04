@@ -204,6 +204,11 @@ public class MainFrame extends JFrame {
         show(RESULTS);
     }
 
+    /** Keeps the result screen from showing a run that was just deleted. */
+    public void runDeleted(String runId) {
+        resultsPanel.onRunDeleted(runId);
+    }
+
     /**
      * Called by the history and result screens to jump into a comparison. A
      * single run coming from the result screen is paired with the newest other
@@ -224,6 +229,7 @@ public class MainFrame extends JFrame {
     }
 
     public void shutdown() {
+        livePanel.stopTimer();
         try {
             service.shutdown();
         } catch (RuntimeException ignored) {

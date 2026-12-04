@@ -114,7 +114,7 @@ public class ResultsPanel extends JPanel implements Refreshable {
         card.add(title, BorderLayout.NORTH);
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 190, 95, 100, 95, 95, 100);
+        Theme.setColumnWidths(table, 135, 60, 60, 60, 60, 55);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         card.add(Theme.scroll(table), BorderLayout.CENTER);
         return card;
@@ -172,6 +172,7 @@ public class ResultsPanel extends JPanel implements Refreshable {
         this.record = record;
         model.setRecord(record);
         if (record == null) {
+            clearFields();
             return;
         }
         runLabel.setText("Run " + record.getRunId());
@@ -261,11 +262,31 @@ public class ResultsPanel extends JPanel implements Refreshable {
         }
     }
 
+    private void clearFields() {
+        runLabel.setText("No run selected");
+        metaLabel.setText("Start a simulation or open a run from the history.");
+        verdictLabel.setText(" ");
+        guestsCard.setValue("-");
+        averageCard.setValue("-");
+        maxCard.setValue("-");
+        ridesCard.setValue("-");
+        ridesCard.setHint("boardings");
+        chart.setEmptyMessage("No hourly data yet.");
+        chart.setBuckets(List.of());
+        chartCaption.setText(" ");
+    }
+
     @Override
     public void onShow() {
         if (record == null) {
-            runLabel.setText("No run selected");
-            metaLabel.setText("Start a simulation or open a run from the history.");
+            clearFields();
+        }
+    }
+
+    /** Drops the displayed run when the history deletes it. */
+    public void onRunDeleted(String runId) {
+        if (record != null && record.getRunId().equals(runId)) {
+            showRun(null);
         }
     }
 
@@ -273,7 +294,7 @@ public class ResultsPanel extends JPanel implements Refreshable {
     private static class RideResultModel extends AbstractTableModel {
 
         private static final String[] COLUMNS = {
-                "Ride", "Boarded", "Abandoned", "Avg wait", "Max wait", "Seats filled"};
+                "Ride", "Boarded", "Gave up", "Avg wait", "Max wait", "Fill"};
 
         private final List<RideStats> rows = new ArrayList<>();
 

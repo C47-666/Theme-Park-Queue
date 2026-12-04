@@ -9,7 +9,6 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -121,7 +120,7 @@ public class HistoryPanel extends JPanel implements Refreshable {
         });
 
         Theme.styleTable(table);
-        Theme.setColumnWidths(table, 180, 150, 190, 110, 80, 90, 90, 80, 150);
+        Theme.setColumnWidths(table, 150, 110, 170, 105, 75, 75, 75, 65, 110);
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent event) {
@@ -209,6 +208,7 @@ public class HistoryPanel extends JPanel implements Refreshable {
             for (RunSummary run : selected) {
                 if (frame.getService().deleteRun(run.getRunId())) {
                     deleted++;
+                    frame.runDeleted(run.getRunId());
                 }
             }
         } catch (RuntimeException e) {
@@ -216,8 +216,7 @@ public class HistoryPanel extends JPanel implements Refreshable {
         }
         onShow();
         if (deleted > 0) {
-            JOptionPane.showMessageDialog(this, deleted + " run(s) deleted.", "Delete runs",
-                    JOptionPane.INFORMATION_MESSAGE);
+            Dialogs.info(this, "Delete runs", deleted + " run(s) deleted.");
         }
     }
 
