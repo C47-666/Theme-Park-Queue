@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Writes saved runs to a spreadsheet-friendly file. This is an export, not the
@@ -59,16 +60,17 @@ public class CsvExporter {
                 escape(stats.getRideName()),
                 String.valueOf(stats.getBoarded()),
                 String.valueOf(stats.getAbandoned()),
-                String.format("%.2f", stats.getAverageWait()),
+                String.format(Locale.ROOT, "%.2f", stats.getAverageWait()),
                 String.valueOf(stats.getMaxWait()),
-                String.format("%.3f", stats.getUtilisation()));
+                String.format(Locale.ROOT, "%.3f", stats.getUtilisation()));
     }
 
     private String escape(String value) {
         if (value == null) {
             return "";
         }
-        if (value.indexOf(',') < 0 && value.indexOf('"') < 0) {
+        if (value.indexOf(',') < 0 && value.indexOf('"') < 0
+                && value.indexOf('\n') < 0 && value.indexOf('\r') < 0) {
             return value;
         }
         return '"' + value.replace("\"", "\"\"") + '"';

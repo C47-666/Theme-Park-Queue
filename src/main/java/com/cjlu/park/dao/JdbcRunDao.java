@@ -238,8 +238,10 @@ public class JdbcRunDao implements RunDao {
 
     @Override
     public Map<String, Double> averageWaitByPolicy() {
-        String sql = "SELECT policy_name, AVG(average_wait) AS mean_wait FROM runs"
-                + " GROUP BY policy_name ORDER BY mean_wait";
+        String sql = "SELECT policy_name,"
+                + " CASE WHEN SUM(arrivals) = 0 THEN 0"
+                + " ELSE SUM(average_wait * arrivals) / SUM(arrivals) END AS mean_wait"
+                + " FROM runs GROUP BY policy_name ORDER BY mean_wait";
         Map<String, Double> averages = new LinkedHashMap<>();
         try (Connection connection = database.openConnection();
              PreparedStatement statement = connection.prepareStatement(sql);

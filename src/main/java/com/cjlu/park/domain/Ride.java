@@ -94,7 +94,7 @@ public abstract class Ride {
         this.closeMinute = closeMinute;
     }
 
-    /** True when the ride is scheduled to be running at that minute of the day. */
+    /** True when the ride is scheduled to be running at that minute since opening. */
     public boolean isWithinSchedule(int minute) {
         return availableToday && minute >= openMinute && minute < closeMinute;
     }

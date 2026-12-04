@@ -127,8 +127,10 @@ public class SimulationEngine {
         int now = clock.now();
 
         // 0. The daily schedule decides which rides are running this minute.
+        // Ride windows are relative to opening time, not to midnight, so a day
+        // that starts at minute 540 still opens a ride scheduled for 0.
         for (Ride ride : park.getRides()) {
-            ride.setOpen(ride.isWithinSchedule(now));
+            ride.setOpen(ride.isWithinSchedule(now - config.getOpenMinute()));
         }
 
         for (SimulationObserver observer : new ArrayList<>(observers)) {
@@ -141,8 +143,9 @@ public class SimulationEngine {
         // 2. Rides advance and release the guests whose trip has finished.
         for (Ride ride : park.getRides()) {
             for (Visitor released : ride.tick()) {
-                released.recordRide();
-                // A guest that has done everything it came for leaves the park.
+                // A ride is counted when the guest boards, in dispatch(). If it
+                // were counted here instead, a guest still on board when the
+                // park closes would be reported as never having ridden.
                 released.changeState(released.hasCompletedPlan()
                         ? new DoneState() : new ArrivingState());
             }
@@ -246,6 +249,7 @@ public class SimulationEngine {
             next.addWait(waited);
             next.setTargetRide(null);
             next.changeState(new RidingState());
+            next.recordRide();
             batch.add(next);
             for (SimulationObserver observer : new ArrayList<>(observers)) {
                 observer.onVisitorBoarded(ride, next, waited);
