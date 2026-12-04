@@ -18,8 +18,10 @@ import com.cjlu.park.policy.VipFirstPolicy;
 import com.cjlu.park.service.SimulationService;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
 /**
  * The console user interface. It reads and validates input, and delegates every
@@ -31,7 +33,8 @@ public class ConsoleUI {
     private final SimulationService service = new SimulationService(Database.getDefault());
     private final RunComparator comparator = new RunComparator();
 
-    private final Park park = service.getParkService().loadPark("CJLU Theme Park");
+    private Park park = service.getParkService().loadPark("CJLU Theme Park");
+    private final Set<String> closedRides = new HashSet<>();
     private ArrivalStrategy arrival = new UniformArrival();
     private QueuePolicy policy = new FifoPolicy();
     private static final RunConfig DEFAULTS = RunConfig.defaults();
@@ -44,6 +47,7 @@ public class ConsoleUI {
 
     private SimulationEngine engine;
     private RunRecord lastRecord;
+    private boolean lastRecordSaved;
 
     public void run() {
         printBanner();
@@ -131,6 +135,12 @@ public class ConsoleUI {
         }
         Ride ride = rides.get(index - 1);
         ride.setAvailableToday(!ride.isAvailableToday());
+        ride.setOpen(ride.isAvailableToday());
+        if (ride.isAvailableToday()) {
+            closedRides.remove(ride.getName());
+        } else {
+            closedRides.add(ride.getName());
+        }
         invalidateRun();
         System.out.println(" " + ride.getName() + " is now "
                 + (ride.isAvailableToday() ? "open." : "closed for maintenance (FR-1)."));
@@ -194,11 +204,24 @@ public class ConsoleUI {
         openMinute = chosenOpen;
         closeMinute = chosenClose;
 
+        // Every run starts from a clean park. Reusing the previous Park object
+        // would carry its queues and guests into the new day.
+        park = service.getParkService().loadPark("CJLU Theme Park");
+        for (Ride ride : park.getRides()) {
+            if (closedRides.contains(ride.getName())) {
+                ride.setAvailableToday(false);
+                // The first engine tick would close it anyway, but the state
+                // shown before that tick must already be closed.
+                ride.setOpen(false);
+            }
+        }
+
         RunConfig config = new RunConfig(park.getName(), openMinute, closeMinute,
                 arrivalRate, seed);
         engine = new SimulationEngine(park, config, arrival, policy);
         engine.addObserver(new ConsoleReporter(verbose));
         lastRecord = null;
+        lastRecordSaved = false;
         System.out.println();
         System.out.println(" New run ready (FR-4).");
         System.out.println("   park       : " + config.getParkName());
@@ -219,26 +242,59 @@ public class ConsoleUI {
         System.out.println(" Simulated minute is now " + active.getClock().now()
                 + " of " + active.getConfig().getCloseMinute() + ".");
         if (active.isDayFinished()) {
-            System.out.println(" The park has closed - use option 6 to see the report.");
+            if (lastRecord != null) {
+                System.out.println(" This run has already finished - use option 8 for the report.");
+                return;
+            }
+            // Stepping past closing time is a normal way to finish a day. The
+            // run still has to produce a record and offer to save it, otherwise
+            // the user is left with no report and no way to persist the day.
+            lastRecord = active.runDay();
+            lastRecordSaved = false;
+            System.out.println(" The park has closed; the report is shown below (FR-17).");
+            promptToSave();
         }
     }
 
     private void runFullDay() {
         SimulationEngine active = requireEngine();
         if (active.isDayFinished()) {
-            throw new IllegalStateException(
-                    "this run has already finished - use option 4 to start a new one");
+            if (lastRecord == null) {
+                lastRecord = active.runDay();
+                lastRecordSaved = false;
+            } else {
+                new ConsoleReporter(false).onRunFinished(lastRecord);
+            }
+            System.out.println(" Done. The run report is shown below (FR-17).");
+            promptToSave();
+            return;
         }
         System.out.println();
         System.out.println(" Running the rest of the day...");
-        RunRecord record = active.runDay();
-        lastRecord = record;
+        lastRecord = active.runDay();
+        lastRecordSaved = false;
         System.out.println(" Done. The run report is shown below (FR-17).");
+        promptToSave();
+    }
 
+    /** Asks once whether the last completed run should go into the history. */
+    private void promptToSave() {
+        if (lastRecord == null) {
+            return;
+        }
+        if (lastRecordSaved) {
+            System.out.println(" This run is already saved as " + lastRecord.getRunId() + ".");
+            return;
+        }
         String answer = readLine("Save this run for later comparison? (y/n) [y]: ");
         if (answer.isEmpty() || answer.equalsIgnoreCase("y")) {
-            service.save(record);
-            System.out.println(" Saved as " + record.getRunId() + " (FR-18).");
+            try {
+                service.save(lastRecord);
+                lastRecordSaved = true;
+                System.out.println(" Saved as " + lastRecord.getRunId() + " (FR-18).");
+            } catch (RuntimeException e) {
+                System.out.println(" !! The run could not be saved: " + e.getMessage());
+            }
         }
     }
 
@@ -270,8 +326,17 @@ public class ConsoleUI {
             System.out.println(" No run has been completed yet - use option 6 first.");
             return;
         }
-        service.save(lastRecord);
-        System.out.println(" Saved " + lastRecord.getRunId() + " (FR-18).");
+        if (lastRecordSaved) {
+            System.out.println(" " + lastRecord.getRunId() + " is already saved.");
+            return;
+        }
+        try {
+            service.save(lastRecord);
+            lastRecordSaved = true;
+            System.out.println(" Saved " + lastRecord.getRunId() + " (FR-18).");
+        } catch (RuntimeException e) {
+            System.out.println(" !! The run could not be saved: " + e.getMessage());
+        }
     }
 
     private void compareSavedRuns() {
@@ -330,6 +395,7 @@ public class ConsoleUI {
         if (engine != null) {
             engine = null;
             lastRecord = null;
+            lastRecordSaved = false;
             System.out.println(" The current run was discarded - use option 4 to start a new one.");
         }
     }
